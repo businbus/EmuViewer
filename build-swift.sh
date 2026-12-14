@@ -1,0 +1,31 @@
+#!/bin/zsh
+# Builds the Swift app, packs it into "EmuViewer Swift.app" and installs it in /Applications.
+# The Java app keeps the name EmuViewer.app until the Swift one replaces it (see PLAN.md).
+set -e
+cd "${0:A:h}"
+NAME="EmuViewer Swift"
+APP=".build/$NAME.app"
+
+swift build -c release --product EmuViewer
+rm -rf "$APP"
+mkdir -p "$APP/Contents/MacOS"
+cp .build/release/EmuViewer "$APP/Contents/MacOS/EmuViewer"
+
+cat > "$APP/Contents/Info.plist" <<PLIST
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>CFBundleName</key><string>$NAME</string>
+  <key>CFBundleIdentifier</key><string>local.emuviewer.swift</string>
+  <key>CFBundleExecutable</key><string>EmuViewer</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>2.0</string>
+  <key>LSMinimumSystemVersion</key><string>15.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+</dict></plist>
+PLIST
+
+codesign --force --sign - "$APP"
+rm -rf "/Applications/$NAME.app"
+mv "$APP" /Applications/
+echo "Installed /Applications/$NAME.app"
