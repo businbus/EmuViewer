@@ -24,6 +24,7 @@ tools/fake-arduino/start.sh
 พิมพ์แล้วกด Enter = Arduino ส่งให้แอป, ข้อความจากแอปจะขึ้นในหน้าต่างเดียวกัน, Ctrl+C = ถอดสาย
 (มีหลายเครื่องเปิดอยู่ ให้ใส่ชื่อ เช่น `start.sh emulator-5556`)
 
+- แอปไว้ลอง: `tools/fake-arduino/test-app/run.sh` build แล้วเปิด `Serial Test` ใน emulator (พิมพ์ส่งและดูข้อความที่รับ)
 - ต้องมี NDK และ emulator ที่ `adb root` ได้ (image ที่ไม่ใช่ Play Store)
 - ครั้งแรกหลังเปิดเครื่อง Android จะรีสตาร์ทบริการหนึ่งรอบ แอปที่เปิดอยู่จะถูกปิด
 - สคริปต์ปิด SELinux ของ emulator จนกว่าจะรีบูต ห้ามใช้กับเครื่องจริง (สคริปต์รับเฉพาะ `emulator-*`)
