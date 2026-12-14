@@ -5,3 +5,5 @@
 
 # Copied from Android Studio and the Gradle cache. Redistribution rights are unchecked, so keep out of git.
 lib/
+.swiftpm/
+xcuserdata/

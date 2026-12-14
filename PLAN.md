@@ -44,7 +44,9 @@
 
 ### วิธี build
 
-- ใช้ Swift Package เปิดด้วย Xcode ได้ตรง ๆ ไม่ต้องมีไฟล์ `.xcodeproj` รองรับ macOS 15 ขึ้นไป
+- ใช้ Swift Package (`Package.swift`) สำหรับ `swift build` และ `swift test` รองรับ macOS 15 ขึ้นไป
+- `EmuViewer.xcodeproj` สร้างแอปจากโค้ดชุดเดียวกัน ไว้กด Run ใน Xcode
+  เวอร์ชันของ dependency และข้อความขอใช้กล้องต้องแก้ให้ตรงกันสองที่ (`Package.swift`/`build-swift.sh` กับโปรเจกต์)
 - โค้ด gRPC สร้างจาก `emulator_controller.proto` ครั้งเดียวแล้วเก็บไว้ในโปรเจกต์ การ build ปกติจึงไม่ต้องมี `protoc`
   มีสคริปต์แยกไว้สร้างใหม่เมื่อ emulator เปลี่ยน `.proto`
 - `build.sh` ตัวใหม่สร้าง `EmuViewer.app` แล้วติดตั้งใน `/Applications`
