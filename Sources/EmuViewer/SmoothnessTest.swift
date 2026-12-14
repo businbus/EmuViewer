@@ -1,4 +1,4 @@
-import Foundation
+import AppKit
 
 /// Options for testing from the command line: `-device AGS6_API_29 -measure 20`.
 enum LaunchOptions {
@@ -31,11 +31,21 @@ struct SmoothnessTest {
             print("The emulator must already be running before measuring")
             exit(1)
         }
+        keepWindowVisible()
         screen.log.restart(keeping: seconds + 10)
         await SmoothnessTest(device: session.device, screen: screen).drag(seconds: seconds)
         print(screen.log.report())
         fflush(stdout)
         exit(0)
+    }
+
+    /// macOS shows no frames of a covered window, which would spoil the result.
+    private static func keepWindowVisible() {
+        for window in NSApplication.shared.windows {
+            window.level = .floating
+            window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+            window.orderFrontRegardless()
+        }
     }
 
     private func drag(seconds: Double) async {
