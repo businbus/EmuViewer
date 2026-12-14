@@ -4,11 +4,11 @@ import AppKit
 @MainActor
 final class ScrollFinger {
     private static let pointsPerWheelStep: CGFloat = 40
-    private static let liftDelay = Duration.milliseconds(80)
+    private static let liftDelay = DispatchTimeInterval.milliseconds(80)
 
     private let touch: (NSPoint, _ pressed: Bool) -> Void
     private var position: NSPoint? // Nil while the finger is up.
-    private var lifting: Task<Void, Never>?
+    private var lifting: DispatchWorkItem?
 
     init(touch: @escaping (NSPoint, _ pressed: Bool) -> Void) {
         self.touch = touch
@@ -37,13 +37,9 @@ final class ScrollFinger {
 
     private func liftSoon() {
         lifting?.cancel()
-        lifting = Task {
-            try? await Task.sleep(for: Self.liftDelay)
-            guard !Task.isCancelled else {
-                return // Intentional no-op: scrolling went on.
-            }
-            lift()
-        }
+        let lifting = DispatchWorkItem { [weak self] in self?.lift() }
+        self.lifting = lifting
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.liftDelay, execute: lifting)
     }
 
     private func lift() {

@@ -26,7 +26,7 @@ struct SmoothnessTest {
         guard let seconds = LaunchOptions.secondsToMeasure else {
             return // Intentional no-op: the app was opened normally.
         }
-        try? await Task.sleep(for: .seconds(4)) // Let the window settle.
+        try? await Task.sleep(nanoseconds: 4_000_000_000) // Let the window settle.
         guard case .viewing(let screen) = session.state else {
             print("The emulator must already be running before measuring")
             exit(1)

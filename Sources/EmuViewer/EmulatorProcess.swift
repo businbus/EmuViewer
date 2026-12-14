@@ -4,6 +4,9 @@ import os
 
 /// The emulator running in the background with its own window hidden. Its own window stays grey on
 /// this Mac when the GPU is used, so this app shows the picture instead.
+///
+/// Waiting uses `Task.sleep(nanoseconds:)` on purpose: `Task.sleep(for:)` crashed the optimized app with
+/// Swift 6.2.4 ("swift_task_dealloc"), while the same code passed in debug builds.
 @MainActor
 final class EmulatorProcess {
     private static let home = FileManager.default.homeDirectoryForCurrentUser
@@ -12,7 +15,7 @@ final class EmulatorProcess {
     private static let logFile = home.appending(path: "Library/Logs/EmuViewer-emulator.log")
     private static let startTimeout = Duration.seconds(60)
     private static let stopTimeout = Duration.seconds(30)
-    private static let checkInterval = Duration.milliseconds(200)
+    private static let checkInterval: UInt64 = 200_000_000 // Nanoseconds.
     private static let logger = Logger(subsystem: "local.emuviewer", category: "emulator")
 
     let grpcPort: Int
@@ -56,7 +59,7 @@ final class EmulatorProcess {
         }
         let deadline = ContinuousClock.now + Self.stopTimeout
         while launched.isRunning && ContinuousClock.now < deadline {
-            try? await Task.sleep(for: Self.checkInterval)
+            try? await Task.sleep(nanoseconds: Self.checkInterval)
         }
         if launched.isRunning {
             Self.logger.error("The emulator did not stop in time, terminating it")
@@ -85,7 +88,7 @@ final class EmulatorProcess {
             guard launched.isRunning else {
                 throw AppError("emulator ปิดตัวเองระหว่างเปิด ดู log ที่ \(logFile.path)")
             }
-            try await Task.sleep(for: checkInterval)
+            try await Task.sleep(nanoseconds: checkInterval)
         }
         throw AppError("emulator ไม่เปิดภายใน 60 วินาที ดู log ที่ \(logFile.path)")
     }
