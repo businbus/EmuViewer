@@ -22,6 +22,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleShortVersionString</key><string>2.0</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>NSHighResolutionCapable</key><true/>
+  <!-- The emulator this app starts uses the Mac camera in the app's name. -->
+  <key>NSCameraUsageDescription</key><string>ให้ emulator ใช้กล้องของ Mac เป็นกล้องของอุปกรณ์</string>
 </dict></plist>
 PLIST
 
