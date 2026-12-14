@@ -13,6 +13,23 @@
 - Esc = Back, ล้อเมาส์ = เลื่อน, คีย์บอร์ด Mac พิมพ์ได้เฉพาะอังกฤษ ตัวเลข และเครื่องหมาย
 - ยังไม่รองรับการหมุนจอระหว่างใช้งาน
 
+## Arduino จำลอง (USB serial)
+
+เสียบ Arduino Uno ปลอม (`2341:0043`) เข้า emulator ที่เปิดอยู่ แอป Android จะเจอผ่าน `UsbManager` และ `usb-serial-for-android` เหมือนต่อบอร์ดจริง
+
+```bash
+tools/fake-arduino/start.sh
+```
+
+พิมพ์แล้วกด Enter = Arduino ส่งให้แอป, ข้อความจากแอปจะขึ้นในหน้าต่างเดียวกัน, Ctrl+C = ถอดสาย
+(มีหลายเครื่องเปิดอยู่ ให้ใส่ชื่อ เช่น `start.sh emulator-5556`)
+
+- ต้องมี NDK และ emulator ที่ `adb root` ได้ (image ที่ไม่ใช่ Play Store)
+- ครั้งแรกหลังเปิดเครื่อง Android จะรีสตาร์ทบริการหนึ่งรอบ แอปที่เปิดอยู่จะถูกปิด
+- สคริปต์ปิด SELinux ของ emulator จนกว่าจะรีบูต ห้ามใช้กับเครื่องจริง (สคริปต์รับเฉพาะ `emulator-*`)
+- ไม่ได้รัน sketch ให้ เป็นแค่สาย serial ที่คุณหรือสคริปต์ของคุณตอบเอง
+- ทดสอบแล้วกับ rk3568 (Android 10) และ `usb-serial-for-android` 3.9.0
+
 ## แก้โค้ด
 
 ต้องมี Xcode (macOS 15 ขึ้นไป) และ Android SDK ใน `~/Library/Android/sdk`

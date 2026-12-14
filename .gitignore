@@ -7,3 +7,4 @@
 lib/
 .swiftpm/
 xcuserdata/
+tools/fake-arduino/build/
