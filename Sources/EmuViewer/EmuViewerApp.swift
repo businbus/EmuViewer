@@ -17,6 +17,13 @@ struct EmuViewerApp: App {
                 DeviceFormWindow(request: request)
             }
         }
+        .defaultWindowPlacement { content, context in
+            // Without this each window opens a little lower than the last one and the bottom runs off the screen.
+            let contentArea = CGRect(origin: .zero, size: content.sizeThatFits(.unspecified))
+            let windowSize = NSWindow.frameRect(forContentRect: contentArea, styleMask: .titled).size
+            let screenHeight = context.defaultDisplay.visibleRect.height
+            return WindowPlacement(.center, size: CGSize(width: windowSize.width, height: min(windowSize.height, screenHeight)))
+        }
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
 

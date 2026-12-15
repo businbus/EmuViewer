@@ -31,15 +31,21 @@ struct DeviceFormWindow: View {
     private var content: some View {
         if let problem {
             ContentUnavailableView("เปิดหน้าต่างนี้ไม่ได้", systemImage: "exclamationmark.triangle", description: Text(problem))
-                .frame(width: 480, height: 300)
+                .frame(width: DeviceFormView.width, height: windowHeight)
         } else if let mode {
             DeviceFormView(
                 mode: mode, cameras: cameras, androids: androids,
                 onCancel: { dismiss() }, onSave: { isShowingNotice = true })
         } else {
             ProgressView()
-                .frame(width: 480, height: 300)
+                .frame(width: DeviceFormView.width, height: windowHeight)
         }
+    }
+
+    /// Every state has the same height as the form. The window is placed before the form is loaded,
+    /// and a window that grows afterwards would run off the bottom of the screen.
+    private var windowHeight: CGFloat {
+        DeviceFormView.height(isAdding: request.deviceID == nil)
     }
 
     private func load() async {

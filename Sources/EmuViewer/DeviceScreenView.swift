@@ -70,7 +70,8 @@ final class DeviceScreenView: NSView {
     private func updatePictureSize() {
         let scale = window?.backingScaleFactor ?? 1
         renderer.layer.contentsScale = scale
-        renderer.layer.drawableSize = CGSize(width: bounds.width * scale, height: bounds.height * scale)
+        // Whole pixels, so that a picture at the exact size is not stretched by a fraction of a pixel.
+        renderer.layer.drawableSize = CGSize(width: (bounds.width * scale).rounded(), height: (bounds.height * scale).rounded())
         renderer.redraw()
     }
 

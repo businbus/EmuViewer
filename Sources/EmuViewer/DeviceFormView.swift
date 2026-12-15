@@ -42,6 +42,13 @@ struct DeviceFormView: View {
         case edit(VirtualDevice, DeviceDetails)
     }
 
+    static let width: CGFloat = 480
+
+    /// Tall enough to show every section without scrolling. The add form has two more rows.
+    static func height(isAdding: Bool) -> CGFloat {
+        isAdding ? 830 : 720
+    }
+
     let mode: Mode
     let cameras: [MacCamera]
     let androids: [InstalledAndroid]
@@ -111,7 +118,7 @@ struct DeviceFormView: View {
             Divider()
             buttons
         }
-        .frame(width: 480, height: isAdding ? 830 : 720) // Tall enough to show every section without scrolling.
+        .frame(minWidth: Self.width, maxWidth: Self.width, minHeight: 440, idealHeight: formHeight, maxHeight: formHeight)
     }
 
     // MARK: Sections
@@ -226,6 +233,10 @@ struct DeviceFormView: View {
     }
 
     // MARK: Rules
+
+    private var formHeight: CGFloat {
+        Self.height(isAdding: isAdding)
+    }
 
     private var isAdding: Bool {
         if case .add = mode {
