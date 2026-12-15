@@ -44,7 +44,7 @@ extension VirtualDevice {
     func readDetails() throws -> DeviceDetails {
         let pointerFile = Self.folder.appending(path: "\(id).ini")
         guard let deviceFolder = try PropertiesFile(pointerFile)["path"] else {
-            throw AppError("ไฟล์ \(pointerFile.path) ไม่ได้บอกที่อยู่ของ emulator")
+            throw AppError("file \(pointerFile.path) ไม่ได้บอกที่อยู่ของ emulator")
         }
         let settings = try PropertiesFile(URL(filePath: deviceFolder).appending(path: "config.ini"))
         return DeviceDetails(settings: settings)

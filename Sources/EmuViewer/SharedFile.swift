@@ -11,13 +11,13 @@ final class SharedFile: @unchecked Sendable {
         url = FileManager.default.temporaryDirectory.appending(path: "emuviewer-screen-\(UUID().uuidString).rgba")
         let file = open(url.path, O_RDWR | O_CREAT, 0o600)
         guard file >= 0 else {
-            throw AppError("สร้างไฟล์สำหรับรับภาพไม่ได้ที่ \(url.path)")
+            throw AppError("สร้าง file สำหรับรับภาพไม่ได้ที่ \(url.path)")
         }
         defer { close(file) }
         guard ftruncate(file, off_t(size)) == 0,
               let memory = mmap(nil, size, PROT_READ, MAP_SHARED, file, 0), memory != MAP_FAILED else {
             unlink(url.path)
-            throw AppError("เตรียมไฟล์สำหรับรับภาพไม่ได้ที่ \(url.path)")
+            throw AppError("เตรียม file สำหรับรับภาพไม่ได้ที่ \(url.path)")
         }
         contents = UnsafeRawPointer(memory)
     }

@@ -30,7 +30,7 @@ struct DeviceFormWindow: View {
     @ViewBuilder
     private var content: some View {
         if let problem {
-            ContentUnavailableView("เปิดฟอร์มไม่ได้", systemImage: "exclamationmark.triangle", description: Text(problem))
+            ContentUnavailableView("เปิดหน้าต่างนี้ไม่ได้", systemImage: "exclamationmark.triangle", description: Text(problem))
                 .frame(width: 480, height: 300)
         } else if let mode {
             DeviceFormView(

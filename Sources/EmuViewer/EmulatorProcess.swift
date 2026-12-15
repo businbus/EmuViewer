@@ -218,7 +218,7 @@ final class EmulatorProcess {
     private static func findFreePort() throws -> Int {
         let socket = Darwin.socket(AF_INET, SOCK_STREAM, 0)
         guard socket >= 0 else {
-            throw AppError("หาพอร์ตว่างให้ emulator ไม่ได้")
+            throw AppError("หา port ว่างให้ emulator ไม่ได้")
         }
         defer { close(socket) }
 
@@ -232,7 +232,7 @@ final class EmulatorProcess {
             }
         }
         guard result else {
-            throw AppError("หาพอร์ตว่างให้ emulator ไม่ได้")
+            throw AppError("หา port ว่างให้ emulator ไม่ได้")
         }
         return Int(UInt16(bigEndian: address.sin_port))
     }

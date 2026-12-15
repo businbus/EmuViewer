@@ -50,7 +50,7 @@ struct DeviceListView: View {
             Button("ลบถาวร", role: .destructive) { confirmDelete() }
             Button("ยกเลิก", role: .cancel) {}
         } message: { _ in
-            Text("แอปและข้อมูลในอุปกรณ์นี้จะหายถาวร กู้คืนไม่ได้")
+            Text("app และข้อมูลในอุปกรณ์นี้จะหายถาวร กู้คืนไม่ได้")
         }
         .alert("ยังไม่ได้บันทึกจริง", isPresented: isShowingNotice) {
             Button("ตกลง") {}

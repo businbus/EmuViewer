@@ -23,7 +23,7 @@ struct VirtualDevice: Identifiable, Hashable, Codable {
     private init(pointerFile: URL) throws {
         id = pointerFile.deletingPathExtension().lastPathComponent
         guard let folder = try PropertiesFile(pointerFile)["path"] else {
-            throw AppError("ไฟล์ \(pointerFile.path) ไม่ได้บอกที่อยู่ของ emulator")
+            throw AppError("file \(pointerFile.path) ไม่ได้บอกที่อยู่ของ emulator")
         }
         let settings = try PropertiesFile(URL(filePath: folder).appending(path: "config.ini"))
         displayName = settings["avd.ini.displayname"] ?? id

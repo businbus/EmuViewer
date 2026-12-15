@@ -101,7 +101,7 @@ struct CameraOption: Hashable, Identifiable {
             CameraOption(value: "emulated", name: "ภาพจำลอง"),
         ]
         if allowsVirtualScene {
-            options.append(CameraOption(value: "virtualscene", name: "ฉากจำลองสามมิติ"))
+            options.append(CameraOption(value: "virtualscene", name: "Virtual scene"))
         }
         options += cameras.map { CameraOption(value: $0.label, name: $0.name) }
         if !options.contains(where: { $0.value == current }) {

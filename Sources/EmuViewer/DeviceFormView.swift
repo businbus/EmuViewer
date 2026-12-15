@@ -10,7 +10,7 @@ enum ScreenPreset: CaseIterable, Identifiable {
         switch self {
         case .phone: "โทรศัพท์ (1080×2400, 420 dpi)"
         case .smallPhone: "โทรศัพท์เล็ก (720×1280, 320 dpi)"
-        case .tablet: "แท็บเล็ต (2560×1600, 320 dpi)"
+        case .tablet: "Tablet (2560×1600, 320 dpi)"
         case .custom: "กำหนดเอง"
         }
     }
@@ -168,7 +168,7 @@ struct DeviceFormView: View {
                 ForEach(choices([1, 2, 3, 4, 6, 8], including: ramGB), id: \.self) { Text("\($0) GB").tag($0) }
             }
             Picker("CPU", selection: $cpuCores) {
-                ForEach(choices([1, 2, 4, 6, 8], including: cpuCores), id: \.self) { Text("\($0) คอร์").tag($0) }
+                ForEach(choices([1, 2, 4, 6, 8], including: cpuCores), id: \.self) { Text("\($0) cores").tag($0) }
             }
             storageRow
         }
