@@ -69,14 +69,20 @@ final class EmulatorProcess {
 
     private static func launch(_ device: VirtualDevice) throws -> Process {
         FileManager.default.createFile(atPath: logFile.path, contents: nil) // Starts a new log each time.
-        return try run("emulator/emulator", [
+        var arguments = [
             "-avd", device.id,
             "-gpu", "host",
             "-qt-hide-window",
             "-no-snapshot",
             "-grpc", String(try findFreePort()),
             "-grpc-use-token",
-        ])
+        ]
+        if ClamshellState.isLidClosed() {
+            // The Mac camera sends no pictures with the lid closed, which leaves the Android camera app stuck.
+            logger.info("Lid is closed: using the emulator's own camera instead of the Mac camera")
+            arguments += ["-camera-back", "emulated", "-camera-front", "emulated"]
+        }
+        return try run("emulator/emulator", arguments)
     }
 
     private static func waitUntilReady(_ device: VirtualDevice, _ launched: Process) async throws -> EmulatorProcess {
