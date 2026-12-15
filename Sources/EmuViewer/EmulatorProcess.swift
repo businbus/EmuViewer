@@ -16,10 +16,8 @@ final class EmulatorProcess {
     /// the tab stops the emulator. Our emulators use this folder as their home, so Studio does not see them.
     private static let privateHome = home.appending(path: "Library/Application Support/EmuViewer/emulator-home")
     /// The private folder first, then the one used by emulators started by something else.
-    private static let runningFolders = [
-        privateHome.appending(path: runningFolderInsideHome),
-        home.appending(path: runningFolderInsideHome),
-    ]
+    private static let privateRunningFolder = privateHome.appending(path: runningFolderInsideHome)
+    private static let runningFolders = [privateRunningFolder, home.appending(path: runningFolderInsideHome)]
     private static let consoleTokenName = ".emulator_console_auth_token"
     private static let logFile = home.appending(path: "Library/Logs/EmuViewer-emulator.log")
     private static let startTimeout = Duration.seconds(60)
@@ -31,12 +29,16 @@ final class EmulatorProcess {
     let grpcToken: String // Secret: never log it.
     private let adbSerial: String
     private let processID: pid_t
-    /// Nil if something else started this emulator.
+    /// Nil if this run of the app did not start the emulator.
     private let launched: Process?
+    /// True for an emulator that this app started, now or in an earlier run that ended without stopping it.
+    /// Those are the ones in the private folder, so closing the window must stop them too.
+    private let ownedByThisApp: Bool
 
-    private init(processID: pid_t, launched: Process?, grpcPort: Int, grpcToken: String, adbSerial: String) {
+    private init(processID: pid_t, launched: Process?, ownedByThisApp: Bool, grpcPort: Int, grpcToken: String, adbSerial: String) {
         self.processID = processID
         self.launched = launched
+        self.ownedByThisApp = ownedByThisApp
         self.grpcPort = grpcPort
         self.grpcToken = grpcToken
         self.adbSerial = adbSerial
@@ -81,23 +83,38 @@ final class EmulatorProcess {
 
     /// Stops the emulator, unless something else started it.
     func stop() async {
-        guard let launched else {
+        guard ownedByThisApp else {
             return // Intentional no-op: whoever started this emulator still owns it.
         }
         do {
             try Self.run("platform-tools/adb", ["-s", adbSerial, "emu", "kill"])
         } catch {
             Self.logger.error("Could not run adb: \(error.localizedDescription)")
-            launched.terminate()
+            terminateProcess()
         }
         let deadline = ContinuousClock.now + Self.stopTimeout
-        while launched.isRunning && ContinuousClock.now < deadline {
+        while isRunning && ContinuousClock.now < deadline {
             try? await Task.sleep(nanoseconds: Self.checkInterval)
         }
-        if launched.isRunning {
+        if isRunning {
             Self.logger.error("The emulator did not stop in time, terminating it")
-            launched.terminate()
+            terminateProcess()
         }
+    }
+
+    private var isRunning: Bool {
+        if let launched {
+            return launched.isRunning
+        }
+        return kill(processID, 0) == 0 // Started by an earlier run of the app, so it is not our child.
+    }
+
+    private func terminateProcess() {
+        if let launched {
+            launched.terminate()
+            return
+        }
+        kill(processID, SIGTERM)
     }
 
     private static func launch(_ device: VirtualDevice) throws -> Process {
@@ -187,8 +204,9 @@ final class EmulatorProcess {
             }
             if let port = Int(details["grpc.port"] ?? ""), let token = details["grpc.token"],
                let serial = details["port.serial"] {
+                let ownedByThisApp = launched != nil || runningFolder == privateRunningFolder
                 return EmulatorProcess(
-                    processID: processID, launched: launched,
+                    processID: processID, launched: launched, ownedByThisApp: ownedByThisApp,
                     grpcPort: port, grpcToken: token, adbSerial: "emulator-\(serial)")
             }
             if launched == nil {
