@@ -79,7 +79,9 @@ struct ViewerView: View {
         if case .viewing(let screen) = session.state {
             TimelineView(.periodic(from: .now, by: 1)) { _ in
                 let frames = screen.log.framesPerSecond(now: CACurrentMediaTime())
-                Text(frames == 0 ? "จอนิ่ง" : "\(frames) fps")
+                // A still screen sends no frames, but the user wants "1 fps" shown instead of 0.
+                let shownFrames = max(frames, 1)
+                Text("\(shownFrames) fps")
                     .monospacedDigit()
                     .foregroundStyle(.secondary)
             }
