@@ -6,8 +6,16 @@ struct EmuViewerApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
 
     var body: some Scene {
-        Window("เลือก emulator", id: "devices") {
+        Window("อุปกรณ์", id: "devices") {
             DeviceListView()
+        }
+        .windowResizability(.contentSize)
+        .restorationBehavior(.disabled)
+
+        WindowGroup("แก้ไขอุปกรณ์", for: DeviceFormRequest.self) { $request in
+            if let request {
+                DeviceFormWindow(request: request)
+            }
         }
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)

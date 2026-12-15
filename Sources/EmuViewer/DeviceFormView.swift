@@ -1,0 +1,258 @@
+import SwiftUI
+
+/// The sizes Android Studio offers when making a new emulator.
+enum ScreenPreset: CaseIterable, Identifiable {
+    case phone, smallPhone, tablet, custom
+
+    var id: Self { self }
+
+    var name: String {
+        switch self {
+        case .phone: "โทรศัพท์ (1080×2400, 420 dpi)"
+        case .smallPhone: "โทรศัพท์เล็ก (720×1280, 320 dpi)"
+        case .tablet: "แท็บเล็ต (2560×1600, 320 dpi)"
+        case .custom: "กำหนดเอง"
+        }
+    }
+
+    /// Nil for a size that the user types.
+    var size: (width: Int, height: Int, dpi: Int)? {
+        switch self {
+        case .phone: (1080, 2400, 420)
+        case .smallPhone: (720, 1280, 320)
+        case .tablet: (2560, 1600, 320)
+        case .custom: nil
+        }
+    }
+
+    static func matching(width: Int, height: Int, dpi: Int) -> ScreenPreset {
+        for preset in allCases {
+            if let size = preset.size, size.width == width, size.height == height, size.dpi == dpi {
+                return preset
+            }
+        }
+        return .custom
+    }
+}
+
+/// The form for adding a device or editing one. It only collects the values for now: saving is not wired up yet.
+struct DeviceFormView: View {
+    enum Mode {
+        case add
+        case edit(VirtualDevice, DeviceDetails)
+    }
+
+    let mode: Mode
+    let cameras: [MacCamera]
+    let androids: [InstalledAndroid]
+    let onCancel: () -> Void
+    let onSave: () -> Void
+
+    @State private var name: String
+    @State private var preset: ScreenPreset
+    @State private var width: Int
+    @State private var height: Int
+    @State private var dpi: Int
+    @State private var ramGB: Int
+    @State private var cpuCores: Int
+    @State private var storageGB: Int
+    @State private var androidID: String
+    @State private var frontCamera: String
+    @State private var backCamera: String
+
+    init(
+        mode: Mode, cameras: [MacCamera], androids: [InstalledAndroid],
+        onCancel: @escaping () -> Void, onSave: @escaping () -> Void
+    ) {
+        self.mode = mode
+        self.cameras = cameras
+        self.androids = androids
+        self.onCancel = onCancel
+        self.onSave = onSave
+
+        switch mode {
+        case .add:
+            let phone = ScreenPreset.phone.size ?? (1080, 2400, 420)
+            _name = State(initialValue: "")
+            _preset = State(initialValue: .phone)
+            _width = State(initialValue: phone.0)
+            _height = State(initialValue: phone.1)
+            _dpi = State(initialValue: phone.2)
+            _ramGB = State(initialValue: 4)
+            _cpuCores = State(initialValue: 4)
+            _storageGB = State(initialValue: 6)
+            _androidID = State(initialValue: androids.first?.id ?? "")
+            _frontCamera = State(initialValue: "emulated")
+            _backCamera = State(initialValue: "emulated")
+        case .edit(let device, let details):
+            _name = State(initialValue: device.displayName)
+            _preset = State(initialValue: .matching(width: device.screenWidth, height: device.screenHeight, dpi: details.densityDPI))
+            _width = State(initialValue: device.screenWidth)
+            _height = State(initialValue: device.screenHeight)
+            _dpi = State(initialValue: details.densityDPI)
+            _ramGB = State(initialValue: details.ramGB)
+            _cpuCores = State(initialValue: details.cpuCores)
+            _storageGB = State(initialValue: details.storageGB)
+            _androidID = State(initialValue: "")
+            _frontCamera = State(initialValue: details.frontCamera)
+            _backCamera = State(initialValue: details.backCamera)
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Form {
+                deviceSection
+                screenSection
+                resourceSection
+                cameraSection
+            }
+            .formStyle(.grouped)
+            Divider()
+            buttons
+        }
+        .frame(width: 480, height: isAdding ? 830 : 720) // Tall enough to show every section without scrolling.
+    }
+
+    // MARK: Sections
+
+    private var deviceSection: some View {
+        Section("อุปกรณ์") {
+            TextField("ชื่อ", text: $name)
+                .multilineTextAlignment(.trailing)
+            androidRow
+        }
+    }
+
+    @ViewBuilder
+    private var androidRow: some View {
+        switch mode {
+        case .add:
+            Picker("Android", selection: $androidID) {
+                ForEach(androids) { android in
+                    Text(android.label).tag(android.id)
+                }
+            }
+            // Installing Android is step 5 of the plan.
+            Button("ติดตั้งเพิ่ม…") {}
+                .disabled(true)
+                .help("ยังไม่เปิดใช้ อยู่ในขั้น 5 ของแผน")
+        case .edit(_, let details):
+            LabeledContent("Android", value: AndroidRelease.name(api: details.androidAPI))
+        }
+    }
+
+    private var screenSection: some View {
+        Section("หน้าจอ") {
+            if isAdding {
+                Picker("ขนาดจอจาก", selection: $preset) {
+                    ForEach(ScreenPreset.allCases) { preset in
+                        Text(preset.name).tag(preset)
+                    }
+                }
+            }
+            numberField("กว้าง (px)", value: $width)
+            numberField("สูง (px)", value: $height)
+            numberField("dpi", value: $dpi)
+            LabeledContent("layout เห็นเป็น", value: ScreenLayout.description(width: width, height: height, dpi: dpi))
+        }
+        .onChange(of: preset) { applyPreset() }
+        .onChange(of: width) { followTypedSize() }
+        .onChange(of: height) { followTypedSize() }
+        .onChange(of: dpi) { followTypedSize() }
+    }
+
+    private var resourceSection: some View {
+        Section("ทรัพยากร") {
+            Picker("RAM", selection: $ramGB) {
+                ForEach(choices([1, 2, 3, 4, 6, 8], including: ramGB), id: \.self) { Text("\($0) GB").tag($0) }
+            }
+            Picker("CPU", selection: $cpuCores) {
+                ForEach(choices([1, 2, 4, 6, 8], including: cpuCores), id: \.self) { Text("\($0) คอร์").tag($0) }
+            }
+            storageRow
+        }
+    }
+
+    @ViewBuilder
+    private var storageRow: some View {
+        if isAdding {
+            Picker("พื้นที่เก็บข้อมูล", selection: $storageGB) {
+                ForEach(choices([2, 4, 6, 8, 16], including: storageGB), id: \.self) { Text("\($0) GB").tag($0) }
+            }
+        } else {
+            LabeledContent("พื้นที่เก็บข้อมูล", value: "\(storageGB) GB") // Cannot change after the emulator is made.
+        }
+    }
+
+    private var cameraSection: some View {
+        Section("กล้อง") {
+            cameraPicker("กล้องหน้า", selection: $frontCamera, allowsVirtualScene: false)
+            cameraPicker("กล้องหลัง", selection: $backCamera, allowsVirtualScene: true)
+        }
+    }
+
+    private var buttons: some View {
+        HStack {
+            Spacer()
+            Button("ยกเลิก", role: .cancel, action: onCancel)
+                .keyboardShortcut(.cancelAction)
+            Button(isAdding ? "สร้าง" : "บันทึก", action: onSave)
+                .keyboardShortcut(.defaultAction)
+                .disabled(!isValid)
+        }
+        .padding()
+    }
+
+    // MARK: Pieces
+
+    private func numberField(_ title: String, value: Binding<Int>) -> some View {
+        TextField(title, value: value, format: .number.grouping(.never))
+            .multilineTextAlignment(.trailing)
+    }
+
+    private func cameraPicker(_ title: String, selection: Binding<String>, allowsVirtualScene: Bool) -> some View {
+        let options = CameraOption.options(cameras: cameras, current: selection.wrappedValue, allowsVirtualScene: allowsVirtualScene)
+        return Picker(title, selection: selection) {
+            ForEach(options) { option in
+                Text(option.name).tag(option.value)
+            }
+        }
+    }
+
+    /// The usual choices, plus the value that is set now if it is not one of them.
+    private func choices(_ usual: [Int], including current: Int) -> [Int] {
+        usual.contains(current) ? usual : (usual + [current]).sorted()
+    }
+
+    // MARK: Rules
+
+    private var isAdding: Bool {
+        if case .add = mode {
+            return true
+        }
+        return false
+    }
+
+    private var isValid: Bool {
+        let hasName = !name.trimmingCharacters(in: .whitespaces).isEmpty
+        let sizeIsSane = (200...10_000).contains(width) && (200...10_000).contains(height)
+        let dpiIsSane = (80...800).contains(dpi)
+        let hasAndroid = !isAdding || !androidID.isEmpty
+        return hasName && sizeIsSane && dpiIsSane && hasAndroid
+    }
+
+    private func applyPreset() {
+        guard let size = preset.size else {
+            return // Intentional no-op: "custom" keeps the numbers that are typed.
+        }
+        width = size.width
+        height = size.height
+        dpi = size.dpi
+    }
+
+    /// Typing a size that is not a preset turns the choice into "custom".
+    private func followTypedSize() {
+        preset = .matching(width: width, height: height, dpi: dpi)
+    }
+}

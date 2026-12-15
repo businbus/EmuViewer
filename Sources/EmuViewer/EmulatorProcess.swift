@@ -55,6 +55,30 @@ final class EmulatorProcess {
         }
     }
 
+    /// The ids of the emulators that are running now, whether this app or something else started them.
+    static func runningDeviceIDs() -> Set<String> {
+        var ids = Set<String>()
+        for folder in runningFolders {
+            ids.formUnion(runningDeviceIDs(in: folder))
+        }
+        return ids
+    }
+
+    private static func runningDeviceIDs(in folder: URL) -> Set<String> {
+        let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] // No folder: none running.
+        var ids = Set<String>()
+        for file in files where file.pathExtension == "ini" {
+            let name = file.deletingPathExtension().lastPathComponent
+            guard let processID = pid_t(name.replacing("pid_", with: "")), kill(processID, 0) == 0 else {
+                continue // Left behind by an emulator that has already stopped.
+            }
+            if let id = (try? PropertiesFile(file))?["avd.id"] {
+                ids.insert(id)
+            }
+        }
+        return ids
+    }
+
     /// Stops the emulator, unless something else started it.
     func stop() async {
         guard let launched else {
