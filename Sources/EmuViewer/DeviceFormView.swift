@@ -35,7 +35,7 @@ enum ScreenPreset: CaseIterable, Identifiable {
     }
 }
 
-/// The form for adding a device or editing one. It only collects the values for now: saving is not wired up yet.
+/// The form for adding a device or editing one. It collects the values and hands them to `onSave`.
 struct DeviceFormView: View {
     enum Mode {
         case add
@@ -46,20 +46,21 @@ struct DeviceFormView: View {
 
     /// Tall enough to show every section without scrolling. The add form has two more rows.
     static func height(isAdding: Bool) -> CGFloat {
-        isAdding ? 830 : 720
+        isAdding ? 869 : 759
     }
 
     let mode: Mode
     let cameras: [MacCamera]
     let androids: [InstalledAndroid]
     let onCancel: () -> Void
-    let onSave: () -> Void
+    let onSave: (DeviceSettings) -> Void
 
     @State private var name: String
     @State private var preset: ScreenPreset
     @State private var width: Int
     @State private var height: Int
     @State private var dpi: Int
+    @State private var refreshRate: Int
     @State private var ramGB: Int
     @State private var cpuCores: Int
     @State private var storageGB: Int
@@ -69,7 +70,7 @@ struct DeviceFormView: View {
 
     init(
         mode: Mode, cameras: [MacCamera], androids: [InstalledAndroid],
-        onCancel: @escaping () -> Void, onSave: @escaping () -> Void
+        onCancel: @escaping () -> Void, onSave: @escaping (DeviceSettings) -> Void
     ) {
         self.mode = mode
         self.cameras = cameras
@@ -85,6 +86,7 @@ struct DeviceFormView: View {
             _width = State(initialValue: phone.0)
             _height = State(initialValue: phone.1)
             _dpi = State(initialValue: phone.2)
+            _refreshRate = State(initialValue: DeviceSettings.defaultRefreshRate)
             _ramGB = State(initialValue: 4)
             _cpuCores = State(initialValue: 4)
             _storageGB = State(initialValue: 6)
@@ -97,6 +99,7 @@ struct DeviceFormView: View {
             _width = State(initialValue: device.screenWidth)
             _height = State(initialValue: device.screenHeight)
             _dpi = State(initialValue: details.densityDPI)
+            _refreshRate = State(initialValue: details.refreshRate)
             _ramGB = State(initialValue: details.ramGB)
             _cpuCores = State(initialValue: details.cpuCores)
             _storageGB = State(initialValue: details.storageGB)
@@ -161,6 +164,9 @@ struct DeviceFormView: View {
             numberField("กว้าง (px)", value: $width)
             numberField("สูง (px)", value: $height)
             numberField("dpi", value: $dpi)
+            Picker("Refresh rate", selection: $refreshRate) {
+                ForEach(choices(DeviceSettings.refreshRates, including: refreshRate), id: \.self) { Text("\($0) Hz").tag($0) }
+            }
             LabeledContent("layout เห็นเป็น", value: ScreenLayout.description(width: width, height: height, dpi: dpi))
         }
         .onChange(of: preset) { applyPreset() }
@@ -204,7 +210,7 @@ struct DeviceFormView: View {
             Spacer()
             Button("ยกเลิก", role: .cancel, action: onCancel)
                 .keyboardShortcut(.cancelAction)
-            Button(isAdding ? "สร้าง" : "บันทึก", action: onSave)
+            Button(isAdding ? "สร้าง" : "บันทึก") { onSave(collectedSettings) }
                 .keyboardShortcut(.defaultAction)
                 .disabled(!isValid)
         }
@@ -246,11 +252,15 @@ struct DeviceFormView: View {
     }
 
     private var isValid: Bool {
-        let hasName = !name.trimmingCharacters(in: .whitespaces).isEmpty
-        let sizeIsSane = (200...10_000).contains(width) && (200...10_000).contains(height)
-        let dpiIsSane = (80...800).contains(dpi)
         let hasAndroid = !isAdding || !androidID.isEmpty
-        return hasName && sizeIsSane && dpiIsSane && hasAndroid
+        return collectedSettings.problem == nil && hasAndroid
+    }
+
+    private var collectedSettings: DeviceSettings {
+        DeviceSettings(
+            displayName: name, width: width, height: height, dpi: dpi, refreshRate: refreshRate,
+            ramMB: ramGB * 1024, cpuCores: cpuCores, frontCamera: frontCamera, backCamera: backCamera,
+            androidImageID: androidID, storageGB: storageGB)
     }
 
     private func applyPreset() {

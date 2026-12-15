@@ -3,9 +3,19 @@ import os
 
 /// An Android that is installed in the SDK and can be used to make an emulator.
 struct InstalledAndroid: Identifiable, Hashable {
-    let id: String // For example "android-37.0/google_apis_playstore".
+    let id: String // For example "android-37.0/google_apis_playstore/arm64-v8a".
     let api: Int
     let hasGooglePlay: Bool
+
+    /// The parts of the id: the version folder, the kind of image (tag) and the CPU type.
+    var versionFolder: String { part(0) }
+    var tag: String { part(1) }
+    var abi: String { part(2) }
+
+    private func part(_ index: Int) -> String {
+        let parts = id.split(separator: "/").map(String.init)
+        return index < parts.count ? parts[index] : ""
+    }
 
     var label: String {
         let name = AndroidRelease.name(api: api)
@@ -28,7 +38,12 @@ struct InstalledAndroid: Identifiable, Hashable {
         }
         let versionFolder = folder.appending(path: version)
         let tags = (try? FileManager.default.contentsOfDirectory(atPath: versionFolder.path)) ?? []
-        return tags.map { InstalledAndroid(id: "\(version)/\($0)", api: api, hasGooglePlay: $0.contains("playstore")) }
+        var images: [InstalledAndroid] = []
+        for tag in tags where !tag.hasPrefix(".") {
+            let abis = (try? FileManager.default.contentsOfDirectory(atPath: versionFolder.appending(path: tag).path)) ?? []
+            images += abis.map { InstalledAndroid(id: "\(version)/\(tag)/\($0)", api: api, hasGooglePlay: tag.contains("playstore")) }
+        }
+        return images
     }
 
     private static func apiLevel(of version: String) -> Int? {

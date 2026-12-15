@@ -4,10 +4,12 @@ import SwiftUI
 @main
 struct EmuViewerApp: App {
     @NSApplicationDelegateAdaptor private var appDelegate: AppDelegate
+    @State private var catalog = DeviceCatalog()
 
     var body: some Scene {
         Window("อุปกรณ์", id: "devices") {
             DeviceListView()
+                .environment(catalog)
         }
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
@@ -15,6 +17,7 @@ struct EmuViewerApp: App {
         WindowGroup("แก้ไขอุปกรณ์", for: DeviceFormRequest.self) { $request in
             if let request {
                 DeviceFormWindow(request: request)
+                    .environment(catalog)
             }
         }
         .defaultWindowPlacement { content, context in

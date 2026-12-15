@@ -21,6 +21,7 @@ struct DeviceRow: Identifiable {
 struct DeviceListView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
+    @Environment(DeviceCatalog.self) private var catalog
     @State private var rows: [DeviceRow] = []
     @State private var selectedID: VirtualDevice.ID?
     @State private var problem: String?
@@ -52,12 +53,13 @@ struct DeviceListView: View {
         } message: { _ in
             Text("app และข้อมูลในอุปกรณ์นี้จะหายถาวร กู้คืนไม่ได้")
         }
-        .alert("ยังไม่ได้บันทึกจริง", isPresented: isShowingNotice) {
+        .alert("ลบไม่สำเร็จ", isPresented: isShowingNotice) {
             Button("ตกลง") {}
         } message: {
             Text(notice ?? "")
         }
-        .onAppear(perform: load)
+        .onAppear { load(opening: true) }
+        .onChange(of: catalog.changeCount) { reload() }
     }
 
     // MARK: Pieces
@@ -150,10 +152,17 @@ struct DeviceListView: View {
     }
 
     private func confirmDelete() {
-        notice = "ลบอุปกรณ์ ยังไม่ได้ทำจริง รอบนี้ให้ดูหน้าตาก่อน ยังไม่มี emulator ไหนถูกลบ"
+        guard let row = askingToDelete else {
+            return // Intentional no-op: the alert only has this button while a row is chosen.
+        }
+        do {
+            try catalog.delete(id: row.id)
+        } catch {
+            notice = error.localizedDescription
+        }
     }
 
-    private func load() {
+    private func load(opening: Bool = true) {
         let devices: [VirtualDevice]
         do {
             devices = try VirtualDevice.findAll()
@@ -162,14 +171,26 @@ struct DeviceListView: View {
             return
         }
         guard !devices.isEmpty else {
-            problem = "ยังไม่มี emulator ในเครื่อง สร้างใน Device Manager ของ Android Studio ก่อน"
+            rows = []
+            selectedID = nil
+            problem = "ยังไม่มี emulator ในเครื่อง กด + ที่แถบด้านบนเพื่อสร้าง"
             return
         }
+        problem = nil
         rows = makeRows(devices)
         selectedID = rows.first?.id
-        if let requestedID = LaunchOptions.deviceID {
+        if opening, let requestedID = LaunchOptions.deviceID {
             selectedID = requestedID
             openSelected()
+        }
+    }
+
+    /// After a device was made, changed or deleted. It keeps the choice if that device is still there.
+    private func reload() {
+        let chosenID = selectedID
+        load(opening: false)
+        if rows.contains(where: { $0.id == chosenID }) {
+            selectedID = chosenID
         }
     }
 

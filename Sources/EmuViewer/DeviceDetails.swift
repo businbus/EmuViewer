@@ -3,6 +3,7 @@ import Foundation
 /// The settings of an emulator that the device list and the form show, read from its config.ini.
 struct DeviceDetails: Hashable {
     let densityDPI: Int
+    let refreshRate: Int // Hz, from hw.lcd.vsync.
     let ramMB: Int
     let cpuCores: Int
     let storageBytes: Int
@@ -12,6 +13,7 @@ struct DeviceDetails: Hashable {
 
     init(settings: PropertiesFile) {
         densityDPI = Int(settings["hw.lcd.density"] ?? "") ?? 160
+        refreshRate = Int(settings["hw.lcd.vsync"] ?? "") ?? DeviceSettings.defaultRefreshRate
         ramMB = Int(settings["hw.ramSize"] ?? "") ?? 2048
         cpuCores = Int(settings["hw.cpu.ncore"] ?? "") ?? 2
         storageBytes = Int(settings["disk.dataPartition.size"] ?? "") ?? 0
