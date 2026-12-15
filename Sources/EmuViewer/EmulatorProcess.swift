@@ -11,7 +11,16 @@ import os
 final class EmulatorProcess {
     private static let home = FileManager.default.homeDirectoryForCurrentUser
     private static let sdk = home.appending(path: "Library/Android/sdk")
-    private static let runningFolder = home.appending(path: "Library/Caches/TemporaryItems/avd/running")
+    private static let runningFolderInsideHome = "Library/Caches/TemporaryItems/avd/running"
+    /// Android Studio looks for emulators in the real home folder and then opens them in its own tab, where closing
+    /// the tab stops the emulator. Our emulators use this folder as their home, so Studio does not see them.
+    private static let privateHome = home.appending(path: "Library/Application Support/EmuViewer/emulator-home")
+    /// The private folder first, then the one used by emulators started by something else.
+    private static let runningFolders = [
+        privateHome.appending(path: runningFolderInsideHome),
+        home.appending(path: runningFolderInsideHome),
+    ]
+    private static let consoleTokenName = ".emulator_console_auth_token"
     private static let logFile = home.appending(path: "Library/Logs/EmuViewer-emulator.log")
     private static let startTimeout = Duration.seconds(60)
     private static let stopTimeout = Duration.seconds(30)
@@ -82,7 +91,36 @@ final class EmulatorProcess {
             logger.info("Lid is closed: using the emulator's own camera instead of the Mac camera")
             arguments += ["-camera-back", "emulated", "-camera-front", "emulated"]
         }
-        return try run("emulator/emulator", arguments)
+        try preparePrivateHome()
+        return try run("emulator/emulator", arguments, environment: privateHomeEnvironment())
+    }
+
+    /// The emulator writes its own files under HOME, so it gets a folder of its own. The console token is shared
+    /// with the real home, because `adb emu kill` reads the token from there and fails if the two differ.
+    private static func preparePrivateHome() throws {
+        let runningFolder = privateHome.appending(path: runningFolderInsideHome)
+        try FileManager.default.createDirectory(at: runningFolder, withIntermediateDirectories: true)
+
+        let privateToken = privateHome.appending(path: consoleTokenName)
+        let realToken = home.appending(path: consoleTokenName)
+        let alreadyLinked = (try? FileManager.default.destinationOfSymbolicLink(atPath: privateToken.path)) != nil
+        guard !alreadyLinked else {
+            return // Intentional no-op: linked by an earlier start.
+        }
+        guard FileManager.default.fileExists(atPath: realToken.path) else {
+            logger.error("No console token in the real home yet, so stopping through adb may not work")
+            return
+        }
+        try FileManager.default.createSymbolicLink(at: privateToken, withDestinationURL: realToken)
+    }
+
+    /// With a different HOME the emulator no longer finds the virtual devices and the SDK by itself.
+    private static func privateHomeEnvironment() -> [String: String] {
+        return [
+            "HOME": privateHome.path,
+            "ANDROID_AVD_HOME": home.appending(path: ".android/avd").path,
+            "ANDROID_SDK_ROOT": sdk.path,
+        ]
     }
 
     private static func waitUntilReady(_ device: VirtualDevice, _ launched: Process) async throws -> EmulatorProcess {
@@ -101,6 +139,15 @@ final class EmulatorProcess {
 
     /// Every running emulator describes itself in a pid_NNN.ini file. Returns nil if none matches.
     private static func findRunning(_ device: VirtualDevice, launched: Process?) throws -> EmulatorProcess? {
+        for runningFolder in runningFolders {
+            if let found = try findRunning(device, launched: launched, in: runningFolder) {
+                return found
+            }
+        }
+        return nil
+    }
+
+    private static func findRunning(_ device: VirtualDevice, launched: Process?, in runningFolder: URL) throws -> EmulatorProcess? {
         guard FileManager.default.fileExists(atPath: runningFolder.path) else {
             return nil
         }
@@ -129,12 +176,15 @@ final class EmulatorProcess {
     }
 
     @discardableResult
-    private static func run(_ tool: String, _ arguments: [String]) throws -> Process {
+    private static func run(_ tool: String, _ arguments: [String], environment: [String: String] = [:]) throws -> Process {
         let log = try FileHandle(forWritingTo: logFile)
         try log.seekToEnd()
         let process = Process()
         process.executableURL = sdk.appending(path: tool)
         process.arguments = arguments
+        if !environment.isEmpty {
+            process.environment = ProcessInfo.processInfo.environment.merging(environment) { _, new in new }
+        }
         process.standardOutput = log
         process.standardError = log
         try process.run()
