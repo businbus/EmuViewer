@@ -8,3 +8,4 @@ lib/
 .swiftpm/
 xcuserdata/
 tools/fake-arduino/build/
+tools/fake-printer/build/
