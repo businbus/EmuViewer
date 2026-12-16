@@ -88,29 +88,9 @@ struct ViewerView: View {
         }
     }
 
-    /// Room that the title bar and the buttons below the screen take from the desktop.
-    private static let windowChrome: CGFloat = 110
-
-    /// Starts with every pixel of the device on a whole number of pixels of this Mac's display, as large as fits.
-    /// Any other size makes the picture blend neighbouring pixels, which makes text look blurry.
-    /// If even one-to-one does not fit, the picture is made smaller to fit instead.
-    private var startingSize: CGSize {
-        let screen = NSScreen.main
-        let desktop = screen?.visibleFrame.size ?? CGSize(width: 1280, height: 800)
-        let pixelsPerPoint = screen?.backingScaleFactor ?? 2
-        let roomWidth = desktop.width * pixelsPerPoint / CGFloat(device.screenWidth)
-        let roomHeight = (desktop.height - Self.windowChrome) * pixelsPerPoint / CGFloat(device.screenHeight)
-        let wholeMultiple = min(roomWidth, roomHeight).rounded(.down)
-        guard wholeMultiple >= 1 else {
-            return fittedSize(on: desktop)
-        }
-        return CGSize(
-            width: wholeMultiple * CGFloat(device.screenWidth) / pixelsPerPoint,
-            height: wholeMultiple * CGFloat(device.screenHeight) / pixelsPerPoint)
-    }
-
     /// As large as fits on the desktop, keeping the device's proportions.
-    private func fittedSize(on desktop: CGSize) -> CGSize {
+    private var startingSize: CGSize {
+        let desktop = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1280, height: 800)
         let scale = min(
             desktop.width * Self.desktopShare / CGFloat(device.screenWidth),
             desktop.height * Self.desktopShare / CGFloat(device.screenHeight))
