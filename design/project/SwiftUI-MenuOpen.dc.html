@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>11. Menu bar: มีเครื่องเปิดอยู่</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="box-sizing: border-box; width: 560px; height: 310px; overflow: hidden; background: #7f93a8; border-radius: 10px; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Thonburi, sans-serif; font-size: 13px; line-height: 18px">
+<div style="height: 28px; display: flex; align-items: center; padding: 0 14px 0 24px; background: #e9edf2; font-weight: 500">
+<button type="button" aria-label="EmuViewer เปิดอยู่ 1 เครื่อง" style="height: 24px; display: flex; align-items: center; gap: 5px; padding: 0 9px; border: 0; border-radius: 5px; background: #cbd2db; color: #1d1d1f; font: inherit">
+<svg aria-hidden="true" width="11" height="16" viewBox="0 0 11 16" fill="currentColor" stroke="currentColor" stroke-width="1.4">
+<rect x=".9" y=".9" width="9.200" height="14.200" rx="2"/>
+</svg>
+<span>1</span>
+</button>
+<span style="flex: 1">
+</span>
+<span>จ. 14 ธ.ค. 09:41</span>
+</div>
+<div style="display: flex; gap: 2px; padding: 4px 24px">
+<div style="box-sizing: border-box; width: 260px; margin-top: 0px; padding: 5px; border-radius: 7px; background: #f4f4f6; box-shadow: 0 0 0 1px #b9b9bf, 0 8px 20px rgba(0,0,0,.28); align-self: flex-start">
+<div style="height: 22px; padding: 0 10px 0 22px; line-height: 22px; font-size: 11px; font-weight: 600; color: #65656b">เปิดอยู่</div>
+<button type="button" style="background: #0064e1; color: #fff; box-sizing: border-box; width: 100%; height: 22px; display: flex; align-items: center; border: 0; border-radius: 4px; padding: 0 10px 0 6px; font: inherit; text-align: left; text-decoration: none">
+<span style="width: 16px; display: flex">
+</span>
+<span style="flex: 1">โทรศัพท์ Android 17</span>
+<svg aria-hidden="true" width="6" height="10" viewBox="0 0 6 10" fill="none" stroke="currentColor" stroke-width="1.5">
+<path d="M1 1l4 4-4 4"/>
+</svg>
+</button>
+<div style="height: 22px; padding: 0 10px 0 22px; line-height: 22px; font-size: 11px; font-weight: 600; color: #65656b">ปิดอยู่</div>
+<button type="button" style="color: #1d1d1f; box-sizing: border-box; width: 100%; height: 22px; display: flex; align-items: center; border: 0; background: transparent; border-radius: 4px; padding: 0 10px 0 6px; font: inherit; text-align: left; text-decoration: none">
+<span style="width: 16px; display: flex">
+</span>
+<span style="flex: 1">แท็บเล็ต Android 16</span>
+<svg aria-hidden="true" width="6" height="10" viewBox="0 0 6 10" fill="none" stroke="currentColor" stroke-width="1.5">
+<path d="M1 1l4 4-4 4"/>
+</svg>
+</button>
+<button type="button" style="color: #1d1d1f; box-sizing: border-box; width: 100%; height: 22px; display: flex; align-items: center; border: 0; background: transparent; border-radius: 4px; padding: 0 10px 0 6px; font: inherit; text-align: left; text-decoration: none">
+<span style="width: 16px; display: flex">
+</span>
+<span style="flex: 1">โทรศัพท์เล็ก Android 10</span>
+<svg aria-hidden="true" width="6" height="10" viewBox="0 0 6 10" fill="none" stroke="currentColor" stroke-width="1.5">
+<path d="M1 1l4 4-4 4"/>
+</svg>
+</button>
+<div style="height: 1px; margin: 5px 10px; background: #d4d4d8">
+</div>
+<a href="SwiftUI-List.dc.html" style="color: #1d1d1f; box-sizing: border-box; width: 100%; height: 22px; display: flex; align-items: center; border: 0; background: transparent; border-radius: 4px; padding: 0 10px 0 6px; font: inherit; text-align: left; text-decoration: none">
+<span style="width: 16px; display: flex">
+</span>
+<span style="flex: 1">จัดการอุปกรณ์…</span>
+<span style="color: #65656b">
+</span>
+</a>
+<a href="SwiftUI-Install.dc.html" style="color: #1d1d1f; box-sizing: border-box; width: 100%; height: 22px; display: flex; align-items: center; border: 0; background: transparent; border-radius: 4px; padding: 0 10px 0 6px; font: inherit; text-align: left; text-decoration: none">
+<span style="width: 16px; display: flex">
+</span>
+<span style="flex: 1">ติดตั้ง Android…</span>
+<span style="color: #65656b">
+</span>
+</a>
+<button type="button" style="color: #1d1d1f; box-sizing: border-box; width: 100%; height: 22px; display: flex; align-items: center; border: 0; background: transparent; border-radius: 4px; padding: 0 10px 0 6px; font: inherit; text-align: left; text-decoration: none">
+<span style="width: 16px; display: flex">
+</span>
+<span style="flex: 1">เปิดพร้อมเครื่อง</span>
+<span style="color: #65656b">
+</span>
+</button>
+<div style="height: 1px; margin: 5px 10px; background: #d4d4d8">
+</div>
+<a href="SwiftUI-Quit.dc.html" style="color: #1d1d1f; box-sizing: border-box; width: 100%; height: 22px; display: flex; align-items: center; border: 0; background: transparent; border-radius: 4px; padding: 0 10px 0 6px; font: inherit; text-align: left; text-decoration: none">
+<span style="width: 16px; display: flex">
+</span>
+<span style="flex: 1">ออกจาก EmuViewer</span>
+<span style="color: #65656b">⌘Q</span>
+</a>
+</div>
+<div style="box-sizing: border-box; width: 220px; margin-top: 22px; padding: 5px; border-radius: 7px; background: #f4f4f6; box-shadow: 0 0 0 1px #b9b9bf, 0 8px 20px rgba(0,0,0,.28); align-self: flex-start">
+<div style="height: 22px; padding: 0 10px 0 22px; line-height: 22px; font-size: 11px; font-weight: 600; color: #65656b">emulator-5554, ไม่มีหน้าต่าง</div>
+<button type="button" style="color: #1d1d1f; box-sizing: border-box; width: 100%; height: 22px; display: flex; align-items: center; border: 0; background: transparent; border-radius: 4px; padding: 0 10px 0 6px; font: inherit; text-align: left; text-decoration: none">
+<span style="width: 16px; display: flex">
+</span>
+<span style="flex: 1">ดูหน้าจอ</span>
+<span style="color: #65656b">
+</span>
+</button>
+<button type="button" style="color: #1d1d1f; box-sizing: border-box; width: 100%; height: 22px; display: flex; align-items: center; border: 0; background: transparent; border-radius: 4px; padding: 0 10px 0 6px; font: inherit; text-align: left; text-decoration: none">
+<span style="width: 16px; display: flex">
+</span>
+<span style="flex: 1">ปิดเครื่อง</span>
+<span style="color: #65656b">
+</span>
+</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 560, "height": 310}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

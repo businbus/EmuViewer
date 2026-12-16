@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เพิ่มอุปกรณ์</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="box-sizing: border-box; width: 480px; height: 443px; overflow: hidden; background: #f4f4f4; border-radius: 10px; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Thonburi, sans-serif; font-size: 13px; line-height: 18px">
+<div style="height: 28px; display: flex; align-items: center; padding: 0 8px; background: #e8e8e8; border-bottom: 1px solid #cfcfcf">
+<div aria-hidden="true" style="display: flex; gap: 8px; width: 60px">
+<div style="width: 12px; height: 12px; border-radius: 50%; background: #ff5f57">
+</div>
+<div style="width: 12px; height: 12px; border-radius: 50%; background: #febc2e">
+</div>
+<div style="width: 12px; height: 12px; border-radius: 50%; background: #28c840">
+</div>
+</div>
+<h1 style="margin: 0; flex: 1; text-align: center; font-size: 13px; font-weight: 700">เพิ่มอุปกรณ์</h1>
+<div style="width: 60px">
+</div>
+</div>
+<div style="padding: 16px; display: flex; flex-direction: column; gap: 12px">
+<div style="display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 8px; align-items: center">
+<div>ขนาดจอจาก:</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" aria-label="ขนาดจอจาก" style="background: linear-gradient(#ffffff, #e6e6e6); border: 1px solid #b8b8b8; border-radius: 3px; color: #333; flex: 1; min-width: 0; box-sizing: border-box; height: 27px; display: flex; align-items: center; justify-content: space-between; padding: 0 9px; font: inherit">โทรศัพท์ (1080×2400, 420 dpi)<svg aria-hidden="true" width="8" height="5" viewBox="0 0 8 5">
+<path d="M0 0h8L4 5z" fill="#333"/>
+</svg>
+</button>
+</div>
+<div>ชื่อ:</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<input type="text" aria-label="ชื่อ" value="โทรศัพท์" style="flex: 1; min-width: 0; box-sizing: border-box; height: 27px; padding: 0 8px; border: 1px solid #b8b8b8; border-radius: 3px; background: #fff; font: inherit; color: #333">
+</div>
+<div>Android:</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" aria-label="Android" style="background: linear-gradient(#ffffff, #e6e6e6); border: 1px solid #b8b8b8; border-radius: 3px; color: #333; flex: 1; min-width: 0; box-sizing: border-box; height: 27px; display: flex; align-items: center; justify-content: space-between; padding: 0 9px; font: inherit">Android 17 (API 37)<svg aria-hidden="true" width="8" height="5" viewBox="0 0 8 5">
+<path d="M0 0h8L4 5z" fill="#333"/>
+</svg>
+</button>
+<a href="JavaFX-Install.dc.html" style="background: linear-gradient(#ffffff, #e6e6e6); border: 1px solid #b8b8b8; border-radius: 3px; color: #333; box-sizing: border-box; height: 27px; line-height: 25px; padding: 0 12px; text-decoration: none; white-space: nowrap">ติดตั้งเพิ่ม…</a>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 8px; align-items: center">
+<div>กว้าง (px):</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<input type="text" aria-label="กว้าง (px)" value="1080" style="flex: 1; min-width: 0; box-sizing: border-box; height: 27px; padding: 0 8px; border: 1px solid #b8b8b8; border-radius: 3px; background: #fff; font: inherit; color: #333">
+</div>
+<div>สูง (px):</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<input type="text" aria-label="สูง (px)" value="2400" style="flex: 1; min-width: 0; box-sizing: border-box; height: 27px; padding: 0 8px; border: 1px solid #b8b8b8; border-radius: 3px; background: #fff; font: inherit; color: #333">
+</div>
+<div>dpi:</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<input type="text" aria-label="dpi" value="420" style="flex: 1; min-width: 0; box-sizing: border-box; height: 27px; padding: 0 8px; border: 1px solid #b8b8b8; border-radius: 3px; background: #fff; font: inherit; color: #333">
+</div>
+<div>layout เห็นเป็น:</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<span style="flex: 1">411×914 dp (sw411dp)</span>
+</div>
+</div>
+<div style="display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 8px 8px; align-items: center">
+<div>RAM:</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" aria-label="RAM" style="background: linear-gradient(#ffffff, #e6e6e6); border: 1px solid #b8b8b8; border-radius: 3px; color: #333; flex: 1; min-width: 0; box-sizing: border-box; height: 27px; display: flex; align-items: center; justify-content: space-between; padding: 0 9px; font: inherit">4 GB<svg aria-hidden="true" width="8" height="5" viewBox="0 0 8 5">
+<path d="M0 0h8L4 5z" fill="#333"/>
+</svg>
+</button>
+</div>
+<div>CPU:</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" aria-label="CPU" style="background: linear-gradient(#ffffff, #e6e6e6); border: 1px solid #b8b8b8; border-radius: 3px; color: #333; flex: 1; min-width: 0; box-sizing: border-box; height: 27px; display: flex; align-items: center; justify-content: space-between; padding: 0 9px; font: inherit">4 คอร์<svg aria-hidden="true" width="8" height="5" viewBox="0 0 8 5">
+<path d="M0 0h8L4 5z" fill="#333"/>
+</svg>
+</button>
+</div>
+<div>พื้นที่เก็บข้อมูล:</div>
+<div style="display: flex; align-items: center; gap: 8px">
+<button type="button" aria-label="พื้นที่เก็บข้อมูล" style="background: linear-gradient(#ffffff, #e6e6e6); border: 1px solid #b8b8b8; border-radius: 3px; color: #333; flex: 1; min-width: 0; box-sizing: border-box; height: 27px; display: flex; align-items: center; justify-content: space-between; padding: 0 9px; font: inherit">6 GB<svg aria-hidden="true" width="8" height="5" viewBox="0 0 8 5">
+<path d="M0 0h8L4 5z" fill="#333"/>
+</svg>
+</button>
+</div>
+</div>
+<div style="display: flex; justify-content: flex-end; gap: 10px">
+<a href="JavaFX-List.dc.html" style="background: linear-gradient(#ffffff, #e6e6e6); border: 1px solid #b8b8b8; border-radius: 3px; color: #333; box-sizing: border-box; height: 27px; line-height: 25px; padding: 0 12px; text-decoration: none; white-space: nowrap">ยกเลิก</a>
+<a href="JavaFX-List.dc.html" style="background: linear-gradient(#d3edf8, #a3d0e4); border: 1px solid #7fb2c8; border-radius: 3px; color: #333; box-sizing: border-box; height: 27px; line-height: 25px; padding: 0 12px; text-decoration: none; white-space: nowrap">สร้าง</a>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 480, "height": 443}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

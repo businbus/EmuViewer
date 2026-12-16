@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>16. หน้าต่างเครื่อง: ยังไม่เสียบ</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="box-sizing: border-box; width: 640px; height: 644px; overflow: hidden; background: #f2f2f4; border-radius: 10px; color: #1d1d1f; font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', Thonburi, sans-serif; font-size: 13px; line-height: 18px">
+<div style="height: 52px; box-sizing: border-box; display: flex; align-items: center; padding: 0 12px 0 20px; border-bottom: 1px solid #dcdcde">
+<div aria-hidden="true" style="display: flex; gap: 8px; width: 60px">
+<div style="width: 12px; height: 12px; border-radius: 50%; background: #ff5f57">
+</div>
+<div style="width: 12px; height: 12px; border-radius: 50%; background: #febc2e">
+</div>
+<div style="width: 12px; height: 12px; border-radius: 50%; background: #28c840">
+</div>
+</div>
+<h1 style="margin: 0 0 0 12px; flex: 1; font-size: 15px; font-weight: 600">Rockchip rk3568 7in (Android 10)</h1>
+<button type="button" aria-label="แผง Arduino จำลอง" style="width: 32px; height: 28px; display: flex; align-items: center; justify-content: center; border: 0; border-radius: 6px; background: #dcdce0; color: #3c3c43">
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4">
+<path d="M5 1v3M11 1v3M3.5 4h9v3a4.5 4.5 0 0 1-9 0zM8 11.500V15"/>
+</svg>
+</button>
+</div>
+<div style="display: flex">
+<div style="width: 340px">
+<div style="width: 340px; height: 544px; box-sizing: border-box; display: flex; flex-direction: column; background: #303030; color: #fff; font-size: 12px">
+<div style="height: 36px; line-height: 36px; padding: 0 10px; background: #212121; font-weight: 600">Serial Test</div>
+<div style="margin: 6px 4px; height: 26px; line-height: 26px; text-align: center; background: #5a5a5a; border-radius: 2px">CONNECT</div>
+<div style="flex: 1; padding: 0 6px">
+<div>No USB serial device.</div>
+</div>
+<div style="display: flex; align-items: center; gap: 6px; padding: 6px">
+<span style="flex: 1; border-bottom: 1px solid #80cbc4; color: #c4c4c4">Text to send</span>
+<span style="padding: 4px 10px; background: #5a5a5a; border-radius: 2px">SEND</span>
+</div>
+</div>
+<div style="height: 48px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 8px; position: relative; border-top: 1px solid #dcdcde">
+<button type="button" style="border: 0; border-radius: 6px; height: 24px; padding: 0 12px; font: inherit; background: #fff; color: #1d1d1f; box-shadow: 0 0 0 1px #d5d5d8; white-space: nowrap">Back</button>
+<button type="button" style="border: 0; border-radius: 6px; height: 24px; padding: 0 12px; font: inherit; background: #fff; color: #1d1d1f; box-shadow: 0 0 0 1px #d5d5d8; white-space: nowrap">Home</button>
+<button type="button" style="border: 0; border-radius: 6px; height: 24px; padding: 0 12px; font: inherit; background: #fff; color: #1d1d1f; box-shadow: 0 0 0 1px #d5d5d8; white-space: nowrap">Recent</button>
+<span style="position: absolute; right: 8px; color: #65656b">จอนิ่ง</span>
+</div>
+</div>
+<aside aria-label="Arduino จำลอง" style="width: 300px; height: 592px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-left: 1px solid #dcdcde; background: #f7f7f8">
+<h2 style="margin: 0; font-size: 13px; font-weight: 600">Arduino จำลอง</h2>
+<div style="border: 1px solid #dfdfe1; border-radius: 10px; background: #fff">
+<div style="display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 10px">
+<span aria-hidden="true" style="width: 8px; height: 8px; border-radius: 50%; background: #8e8e93">
+</span>
+<span style="flex: 1">ไม่ได้เสียบ</span>
+<button type="button" style="border: 0; border-radius: 6px; height: 24px; padding: 0 12px; font: inherit; background: #0064e1; color: #fff; white-space: nowrap">เสียบ Arduino</button>
+</div>
+</div>
+<p style="margin: 0 10px; color: #65656b; font-size: 11px; line-height: 16px">เสียบครั้งแรกหลังเปิดเครื่อง บริการของ Android จะรีสตาร์ทหนึ่งรอบ แอปที่เปิดอยู่จะถูกปิด</p>
+<div role="log" aria-label="ข้อความที่คุยกัน" style="flex: 1; overflow: hidden; border: 1px solid #dfdfe1; border-radius: 10px; background: #fff; padding: 8px 10px; font-family: ui-monospace, 'SF Mono', Menlo, Thonburi, monospace; font-size: 11px; line-height: 18px">
+</div>
+<div style="display: flex; gap: 8px">
+<input type="text" aria-label="ข้อความที่ Arduino ส่งให้แอป" placeholder="ส่งให้แอป…" disabled style="flex: 1; min-width: 0; box-sizing: border-box; height: 24px; border: 1px solid #d5d5d8; border-radius: 6px; padding: 0 8px; font: inherit; background: #fff; opacity: .45">
+<button type="button" disabled style="border: 0; border-radius: 6px; height: 24px; padding: 0 12px; font: inherit; background: #0064e1; color: #fff; white-space: nowrap; opacity: .45">ส่ง</button>
+</div>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 640, "height": 644}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

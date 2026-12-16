@@ -5,6 +5,8 @@
 
 แบบร่างหน้าจอ: https://claude.ai/artifact/7Y1JPGAYamGr7DMSKhAFN7 **page SwiftUI** (page Swing กับ JavaFX มีไว้เทียบเท่านั้น)
 
+สำเนาในเครื่อง: เปิด `design/index.html` ได้โดยไม่ต้องต่อเน็ต (ดึงเมื่อ 16 ธ.ค. 2026) สำเนาไม่ sync เอง แก้แบบร่างแล้วต้องดึงลง `design/project/` ใหม่ แล้วรัน `design/build-index.py`
+
 | ขั้น | ได้อะไร | หน้าในแบบร่าง |
 |---|---|---|
 | 0 | เลือกเทคโนโลยี (เสร็จแล้ว) | |
