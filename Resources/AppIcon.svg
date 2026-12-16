@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-label="icon แบบ A ขนาด 1024">
+<defs>
+<linearGradient id="gA0" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#3C9BFF"/>
+<stop offset="1" stop-color="#0A56C9"/>
+</linearGradient>
+</defs>
+<rect x="100" y="100" width="824" height="824" rx="185" fill="url(#gA0)"/>
+<rect x="302" y="200" width="420" height="624" rx="56" fill="#F4F8FF"/>
+<rect x="332" y="236" width="360" height="552" rx="26" fill="#16202E"/>
+<line x1="444.8" y1="491.0" x2="405.6" y2="426.6" stroke="#3DDC84" stroke-width="14.0" stroke-linecap="round"/>
+<line x1="579.2" y1="491.0" x2="618.4" y2="426.6" stroke="#3DDC84" stroke-width="14.0" stroke-linecap="round"/>
+<path d="M372.0 603.0 A140.0 140.0 0 0 1 652.0 603.0 Z" fill="#3DDC84"/>
+<circle cx="450.4" cy="547.0" r="14.0" fill="#16202E"/>
+<circle cx="573.6" cy="547.0" r="14.0" fill="#16202E"/>
+</svg>

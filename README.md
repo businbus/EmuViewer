@@ -40,6 +40,7 @@ tools/fake-arduino/start.sh
 | `./build-swift.sh` | build แล้วติดตั้งทับใน `/Applications` (ปิดแอปก่อน) |
 | `swift test` | รันเทส |
 | `open EmuViewer.xcodeproj` | เปิดใน Xcode แล้วกด Run |
+| `./generate-icon.sh` | สร้าง `Resources/AppIcon.icns` ใหม่ เมื่อแก้ `Resources/AppIcon.svg` |
 | `./generate-grpc.sh` | สร้างโค้ด gRPC ใหม่ เมื่อ emulator เปลี่ยน `.proto` (ต้องมี `protoc`) |
 
 | โฟลเดอร์ | มีอะไร |
@@ -50,6 +51,14 @@ tools/fake-arduino/start.sh
 | `archive` | ของเก่าที่เก็บไว้ดู: แอป Java ตัวเดิม และตัวทดลอง Swift |
 
 เวอร์ชันของ dependency และข้อความขอใช้กล้อง ต้องแก้ให้ตรงกันทั้ง `Package.swift` / `build-swift.sh` และโปรเจกต์ Xcode
+
+## เครดิต
+
+หุ่น Android ใน icon ของแอป:
+
+> The Android robot is reproduced or modified from work created and shared by Google and used according to terms described in the [Creative Commons 3.0 Attribution License](https://creativecommons.org/licenses/by/3.0/).
+
+Android is a trademark of Google LLC.
 
 ## ควรรู้
 

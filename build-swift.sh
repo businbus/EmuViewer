@@ -8,7 +8,8 @@ APP=".build/$NAME.app"
 
 swift build -c release --product EmuViewer
 rm -rf "$APP"
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp .build/release/EmuViewer "$APP/Contents/MacOS/EmuViewer"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
@@ -18,6 +19,7 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleName</key><string>$NAME</string>
   <key>CFBundleIdentifier</key><string>local.emuviewer.swift</string>
   <key>CFBundleExecutable</key><string>EmuViewer</string>
+  <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>2.0</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
