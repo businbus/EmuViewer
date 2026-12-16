@@ -39,6 +39,7 @@ tools/fake-arduino/start.sh
 tools/fake-printer/start.sh
 ```
 
+- แอปไว้ลอง: `tools/fake-printer/test-app/run.sh` build แล้วเปิด `Print Test` ใน emulator (แก้ข้อความแล้วกด Print ใช้ได้เฉพาะอักษรอังกฤษ)
 - งานพิมพ์แต่ละชิ้นเก็บที่ `tools/fake-printer/build/jobs/` เป็นข้อมูลดิบ ESC/POS
 - ส่งต่อไปเครื่องพิมพ์จริง: `tools/fake-printer/start.sh --printer <ชื่อคิวใน Mac>` ดูชื่อด้วย `lpstat -v` (ยังไม่ได้ทดสอบกับกระดาษจริง)
 - ส่งข้อมูลเงียบไป 1 วินาที ถือว่าจบงานหนึ่งชิ้น
