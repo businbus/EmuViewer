@@ -43,6 +43,7 @@ struct DeviceFormView: View {
     }
 
     static let width: CGFloat = 480
+    private static let tallestSheet: CGFloat = 620
 
     /// Tall enough to show every section without scrolling. The add form has two more rows.
     static func height(isAdding: Bool) -> CGFloat {
@@ -117,7 +118,6 @@ struct DeviceFormView: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                header
                 deviceSection
                 screenSection
                 resourceSection
@@ -138,16 +138,6 @@ struct DeviceFormView: View {
 
     // MARK: Sections
 
-    private var header: some View {
-        Section {
-            InstallerHeader(
-                symbol: "iphone.gen3", tint: .accentColor,
-                title: isAdding ? "เพิ่มอุปกรณ์" : "แก้ไขอุปกรณ์",
-                subtitle: isAdding ? "ตั้งค่าเครื่องจำลองเครื่องใหม่" : nil)
-                .padding(.vertical, 4)
-        }
-    }
-
     private var deviceSection: some View {
         Section {
             TextField("ชื่อ", text: $name)
@@ -157,7 +147,11 @@ struct DeviceFormView: View {
             Text("อุปกรณ์")
         } footer: {
             if !isAdding {
-                Text("Android และพื้นที่เก็บข้อมูลเปลี่ยนไม่ได้หลังสร้างเครื่อง เพราะข้อมูลในเครื่องผูกกับค่าเหล่านี้")
+                Text("Android และพื้นที่เก็บข้อมูลเปลี่ยนไม่ได้หลังสร้างเครื่อง")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -273,7 +267,8 @@ struct DeviceFormView: View {
     /// A sheet hangs from the list window, so it must not be taller than the screen. The form scrolls if it is cut.
     private var formHeight: CGFloat {
         let screen = NSScreen.main?.visibleFrame.height ?? 800
-        return min(Self.height(isAdding: isAdding), screen - 160)
+        // About as tall as the list window behind it, so the sheet does not stick out past it.
+        return min(Self.height(isAdding: isAdding), Self.tallestSheet, screen - 160)
     }
 
     private var isAdding: Bool {
