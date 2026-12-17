@@ -2,6 +2,16 @@ import Darwin
 import Foundation
 import os
 
+/// One emulator that is running now, whoever started it.
+struct RunningEmulator: Equatable, Identifiable {
+    let deviceID: String
+    let adbSerial: String? // Nil while the emulator is still starting.
+    /// True for the emulators in this app's own folder: the ones this app, now or in an earlier run, started.
+    let startedByThisApp: Bool
+
+    var id: String { deviceID }
+}
+
 /// The emulator running in the background with its own window hidden. Its own window stays grey on
 /// this Mac when the GPU is used, so this app shows the picture instead.
 ///
@@ -44,11 +54,17 @@ final class EmulatorProcess {
         self.adbSerial = adbSerial
     }
 
-    static func attachOrStart(_ device: VirtualDevice) async throws -> EmulatorProcess {
+    /// The emulator of this device if it is running and this app can talk to it. Nil if it is not running.
+    static func attach(_ device: VirtualDevice) throws -> EmulatorProcess? {
+        try findRunning(device, launched: nil)
+    }
+
+    /// With `headless` the emulator gets no window at all, so there is nothing to see until a window is opened for it.
+    static func attachOrStart(_ device: VirtualDevice, headless: Bool = false) async throws -> EmulatorProcess {
         if let running = try findRunning(device, launched: nil) {
             return running
         }
-        let launched = try launch(device)
+        let launched = try launch(device, headless: headless)
         do {
             return try await waitUntilReady(device, launched)
         } catch {
@@ -59,26 +75,36 @@ final class EmulatorProcess {
 
     /// The ids of the emulators that are running now, whether this app or something else started them.
     static func runningDeviceIDs() -> Set<String> {
-        var ids = Set<String>()
-        for folder in runningFolders {
-            ids.formUnion(runningDeviceIDs(in: folder))
-        }
-        return ids
+        Set(runningEmulators().map(\.deviceID))
     }
 
-    private static func runningDeviceIDs(in folder: URL) -> Set<String> {
+    /// The emulators that are running now. If one device shows up in both folders, the one of this app wins.
+    static func runningEmulators() -> [RunningEmulator] {
+        var found: [String: RunningEmulator] = [:]
+        for folder in runningFolders.reversed() {
+            for emulator in runningEmulators(in: folder, startedByThisApp: folder == privateRunningFolder) {
+                found[emulator.deviceID] = emulator
+            }
+        }
+        return found.values.sorted { $0.deviceID < $1.deviceID }
+    }
+
+    /// The emulators described by the pid_NNN.ini files of one folder.
+    static func runningEmulators(in folder: URL, startedByThisApp: Bool) -> [RunningEmulator] {
         let files = (try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? [] // No folder: none running.
-        var ids = Set<String>()
+        var emulators: [RunningEmulator] = []
         for file in files where file.pathExtension == "ini" {
             let name = file.deletingPathExtension().lastPathComponent
             guard let processID = pid_t(name.replacing("pid_", with: "")), kill(processID, 0) == 0 else {
                 continue // Left behind by an emulator that has already stopped.
             }
-            if let id = (try? PropertiesFile(file))?["avd.id"] {
-                ids.insert(id)
+            guard let details = try? PropertiesFile(file), let id = details["avd.id"] else {
+                continue // Still being written by an emulator that is starting.
             }
+            let serial = details["port.serial"].map { "emulator-\($0)" }
+            emulators.append(RunningEmulator(deviceID: id, adbSerial: serial, startedByThisApp: startedByThisApp))
         }
-        return ids
+        return emulators
     }
 
     /// Stops the emulator, unless something else started it.
@@ -117,12 +143,12 @@ final class EmulatorProcess {
         kill(processID, SIGTERM)
     }
 
-    private static func launch(_ device: VirtualDevice) throws -> Process {
+    private static func launch(_ device: VirtualDevice, headless: Bool) throws -> Process {
         FileManager.default.createFile(atPath: logFile.path, contents: nil) // Starts a new log each time.
         var arguments = [
             "-avd", device.id,
             "-gpu", "host",
-            "-qt-hide-window",
+            headless ? "-no-window" : "-qt-hide-window",
             "-no-snapshot",
             "-grpc", String(try findFreePort()),
             "-grpc-use-token",

@@ -6,6 +6,11 @@ enum LaunchOptions {
         UserDefaults.standard.string(forKey: "device")
     }
 
+    /// `-headless AGS6_API_29` starts that emulator without a window as soon as the app opens.
+    static var headlessDeviceID: String? {
+        UserDefaults.standard.string(forKey: "headless")
+    }
+
     static var secondsToMeasure: Double? {
         let seconds = UserDefaults.standard.double(forKey: "measure")
         return seconds > 0 ? seconds : nil

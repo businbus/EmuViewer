@@ -9,6 +9,16 @@ final class EmulatorSession {
         case starting
         case viewing(Screen)
         case failed(String)
+        /// The emulator was stopped on purpose, so the window has nothing left to show.
+        case stopped
+    }
+
+    /// What closing the window does to the emulator.
+    enum Ending {
+        /// This window started the emulator, so it stops it too.
+        case stopEmulator
+        /// The emulator was running before this window was opened, so it keeps running.
+        case leaveRunning
     }
 
     struct Screen {
@@ -20,12 +30,14 @@ final class EmulatorSession {
     private static let logger = Logger(subsystem: "local.emuviewer", category: "session")
 
     let device: VirtualDevice
+    let ending: Ending
     private(set) var state = State.starting
     @ObservationIgnored private var emulator: EmulatorProcess?
     @ObservationIgnored private var work: Task<Void, Never>?
 
-    init(device: VirtualDevice) {
+    init(device: VirtualDevice, ending: Ending) {
         self.device = device
+        self.ending = ending
     }
 
     func start() {
@@ -35,17 +47,33 @@ final class EmulatorSession {
         work = Task { await run() }
     }
 
-    /// Returns after the emulator has stopped.
+    /// Closes the window's connection. The emulator stops too, unless it was running before the window was opened.
     func stop() async {
-        work?.cancel()
-        await work?.value
+        await disconnect()
+        guard ending == .stopEmulator else {
+            return // Intentional no-op: the emulator belongs to whoever started it before.
+        }
         await emulator?.stop()
         emulator = nil
+    }
+
+    /// Called after the emulator was stopped from somewhere else, such as the menu.
+    func markStopped() async {
+        await disconnect()
+        state = .stopped
+    }
+
+    private func disconnect() async {
+        work?.cancel()
+        await work?.value
     }
 
     private func run() async {
         do {
             let emulator = try await EmulatorProcess.attachOrStart(device)
+            guard !Task.isCancelled else {
+                return // Intentional no-op: the window closed while the emulator was starting.
+            }
             self.emulator = emulator
             let log = FrameLog()
             let renderer = try ScreenRenderer(width: device.screenWidth, height: device.screenHeight, log: log)
@@ -76,13 +104,21 @@ final class EmulatorSession {
 final class EmulatorSessions {
     private var sessions: [VirtualDevice.ID: EmulatorSession] = [:]
 
+    /// The session of this device's window. A new one stops the emulator when its window closes, unless the emulator
+    /// is already running, because then somebody else started it, for example from the menu without a window.
     func session(for device: VirtualDevice) -> EmulatorSession {
         if let existing = sessions[device.id] {
             return existing
         }
-        let session = EmulatorSession(device: device)
+        let alreadyRunning = EmulatorProcess.runningDeviceIDs().contains(device.id)
+        let session = EmulatorSession(device: device, ending: alreadyRunning ? .leaveRunning : .stopEmulator)
         sessions[device.id] = session
         return session
+    }
+
+    /// The window of this device, if one is open.
+    func existingSession(for deviceID: VirtualDevice.ID) -> EmulatorSession? {
+        sessions[deviceID]
     }
 
     func close(_ session: EmulatorSession) async {
@@ -90,9 +126,15 @@ final class EmulatorSessions {
         sessions[session.device.id] = nil
     }
 
+    /// Cmd+Q: stops the emulators that their own windows started. The others keep running.
     func closeAll() async {
         for session in Array(sessions.values) {
             await close(session)
         }
+    }
+
+    /// The ids of the emulators that stay running when their window closes.
+    func devicesLeftRunning() -> Set<VirtualDevice.ID> {
+        Set(sessions.values.filter { $0.ending == .leaveRunning }.map(\.device.id))
     }
 }

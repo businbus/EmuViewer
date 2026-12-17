@@ -59,6 +59,14 @@ enum AndroidRelease {
         28: "9", 29: "10", 30: "11", 31: "12", 32: "12L", 33: "13", 34: "14", 35: "15", 36: "16", 37: "17",
     ]
 
+    /// "Android 17", for places where there is not enough room for the API level.
+    static func shortName(api: Int?) -> String {
+        guard let api, let version = versions[api] else {
+            return api.map { "API \($0)" } ?? ""
+        }
+        return "Android \(version)"
+    }
+
     static func name(api: Int?) -> String {
         guard let api else {
             return "ไม่ทราบเวอร์ชัน"

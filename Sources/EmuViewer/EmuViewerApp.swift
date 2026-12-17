@@ -10,6 +10,7 @@ struct EmuViewerApp: App {
         Window("อุปกรณ์", id: "devices") {
             DeviceListView()
                 .environment(catalog)
+                .environment(appDelegate.fleet)
         }
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
@@ -42,22 +43,58 @@ struct EmuViewerApp: App {
         }
         .restorationBehavior(.disabled)
         .commands {
-            CommandGroup(replacing: .newItem) {} // Windows are opened from the list only.
+            CommandGroup(replacing: .newItem) {} // Windows are opened from the list or the menu only.
         }
+
+        MenuBarExtra {
+            MenuBarContent(fleet: appDelegate.fleet)
+        } label: {
+            MenuBarIcon(fleet: appDelegate.fleet)
+        }
+        .menuBarExtraStyle(.menu)
     }
 }
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    let sessions = EmulatorSessions()
+    let sessions: EmulatorSessions
+    let fleet: EmulatorFleet
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ application: NSApplication) -> Bool {
-        true
+    override init() {
+        let sessions = EmulatorSessions()
+        self.sessions = sessions
+        fleet = EmulatorFleet(sessions: sessions)
+        super.init()
     }
 
-    /// Cmd+Q must stop the emulators too, otherwise they keep running hidden.
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        fleet.startPolling()
+        if let deviceID = LaunchOptions.headlessDeviceID {
+            Task { await fleet.startWithoutWindow(deviceID: deviceID) }
+        }
+    }
+
+    /// The app stays in the menu bar with no window open.
+    func applicationShouldTerminateAfterLastWindowClosed(_ application: NSApplication) -> Bool {
+        false
+    }
+
+    /// Quitting stops the emulators that have a window. The ones without a window stay running only if the user says so.
     func applicationShouldTerminate(_ application: NSApplication) -> NSApplication.TerminateReply {
+        let staying = fleet.devicesThatOutliveWindows()
+        var alsoStop: [FleetDevice] = []
+        if !staying.isEmpty {
+            switch fleet.askBeforeQuit(staying: staying) {
+            case .cancel:
+                return .terminateCancel
+            case .stopAndQuit:
+                alsoStop = staying
+            case .leaveRunning:
+                break
+            }
+        }
         Task {
+            await fleet.stopAll(alsoStop)
             await sessions.closeAll()
             application.reply(toApplicationShouldTerminate: true)
         }

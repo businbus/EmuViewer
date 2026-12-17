@@ -5,6 +5,7 @@ import SwiftUI
 struct ViewerView: View {
     private static let desktopShare = 0.88
 
+    @Environment(\.dismiss) private var dismiss
     let session: EmulatorSession
     let sessions: EmulatorSessions
 
@@ -24,6 +25,11 @@ struct ViewerView: View {
             session.start()
             await SmoothnessTest.runIfRequested(on: session)
         }
+        .onChange(of: isStopped) { _, stopped in
+            if stopped {
+                dismiss()
+            }
+        }
         .onDisappear {
             Task { await sessions.close(session) }
         }
@@ -42,6 +48,8 @@ struct ViewerView: View {
         case .failed(let message):
             ContentUnavailableView(
                 "แสดงหน้าจอไม่ได้", systemImage: "exclamationmark.triangle", description: Text(message))
+        case .stopped:
+            ProgressView() // The window closes by itself, see below.
         }
     }
 
@@ -65,6 +73,13 @@ struct ViewerView: View {
         }
         .disabled(!isViewing)
         .focusable(false) // Typing keeps going to the device.
+    }
+
+    private var isStopped: Bool {
+        if case .stopped = session.state {
+            return true
+        }
+        return false
     }
 
     private var isViewing: Bool {

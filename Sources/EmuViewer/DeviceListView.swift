@@ -22,6 +22,7 @@ struct DeviceListView: View {
     @Environment(\.openWindow) private var openWindow
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(DeviceCatalog.self) private var catalog
+    @Environment(EmulatorFleet.self) private var fleet
     @State private var rows: [DeviceRow] = []
     @State private var selectedID: VirtualDevice.ID?
     @State private var problem: String?
@@ -60,6 +61,7 @@ struct DeviceListView: View {
         }
         .onAppear { load(opening: true) }
         .onChange(of: catalog.changeCount) { reload() }
+        .onChange(of: fleet.runningIDs) { reload() }
     }
 
     // MARK: Pieces
@@ -195,7 +197,7 @@ struct DeviceListView: View {
     }
 
     private func makeRows(_ devices: [VirtualDevice]) -> [DeviceRow] {
-        let runningIDs = EmulatorProcess.runningDeviceIDs()
+        let runningIDs = fleet.runningIDs
         return devices.map { device in
             DeviceRow(device: device, details: try? device.readDetails(), isRunning: runningIDs.contains(device.id))
         }
@@ -205,6 +207,9 @@ struct DeviceListView: View {
         guard let device = rows.first(where: { $0.id == selectedID })?.device else {
             problem = "ไม่เจอ emulator ชื่อ \(selectedID ?? "")"
             return
+        }
+        guard fleet.confirmStart(device) else {
+            return // Intentional no-op: the user chose not to open another emulator.
         }
         openWindow(value: device)
         dismissWindow()
