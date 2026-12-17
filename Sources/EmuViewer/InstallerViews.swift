@@ -1,13 +1,6 @@
 import AppKit
 import SwiftUI
 
-/// Which window to open when the user wants to install an Android: the first-run setup while SDK tools are missing.
-enum InstallerWindow {
-    static var idForInstalling: String {
-        AndroidSDK.current.missingTools.isEmpty ? "install-android" : "setup"
-    }
-}
-
 /// The top of an installer window: a symbol, a title and one line under it.
 struct InstallerHeader: View {
     let symbol: String
@@ -188,6 +181,7 @@ struct SetupView: View {
             }
         }
         .task { await loadCatalog() }
+        .interactiveDismissDisabled(installer.isBusy) // Esc must not hide a running install. Cancel it instead.
     }
 
     private var setup: some View {
@@ -307,6 +301,7 @@ struct InstallAndroidView: View {
         .onChange(of: installer.completedCount) {
             installedImages = Set(InstalledAndroid.findAll().map(\.id))
         }
+        .interactiveDismissDisabled(installer.isBusy)
     }
 
     private var chooser: some View {

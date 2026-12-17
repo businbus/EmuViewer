@@ -20,6 +20,7 @@ struct MenuBarContent: View {
     @Environment(\.openWindow) private var openWindow
     let fleet: EmulatorFleet
     let installer: AndroidInstaller
+    let navigator: Navigator
 
     var body: some View {
         if let problem = fleet.problem {
@@ -76,7 +77,7 @@ struct MenuBarContent: View {
     @ViewBuilder
     private var commands: some View {
         Button("จัดการอุปกรณ์…") { bringToFront { openWindow(id: "devices") } }
-        Button("ติดตั้ง Android…") { bringToFront { openWindow(id: InstallerWindow.idForInstalling) } }
+        Button("ติดตั้ง Android…", action: showInstaller)
         Toggle("เปิดพร้อมเครื่อง", isOn: loginItemBinding)
         Divider()
         Button("ออกจาก EmuViewer") { NSApplication.shared.terminate(nil) }
@@ -97,6 +98,14 @@ struct MenuBarContent: View {
     }
 
     /// The app has no window of its own to be in front, so a window opened from the menu would stay behind other apps.
+    /// Something already open on the list window (a form with typed values, for example) is not replaced.
+    private func showInstaller() {
+        if navigator.sheet == nil {
+            navigator.sheet = ListSheet.forInstalling
+        }
+        bringToFront { openWindow(id: "devices") }
+    }
+
     private func bringToFront(_ open: () -> Void) {
         NSApplication.shared.activate()
         open()

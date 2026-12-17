@@ -10,7 +10,6 @@ struct DeviceFormWindow: View {
     let request: DeviceFormRequest
 
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.openWindow) private var openWindow
     @Environment(DeviceCatalog.self) private var catalog
     @Environment(AndroidInstaller.self) private var installer
     @State private var mode: DeviceFormView.Mode?
@@ -19,6 +18,7 @@ struct DeviceFormWindow: View {
     @State private var androids: [InstalledAndroid] = []
     @State private var preferredAndroidID: String?
     @State private var saveProblem: String?
+    @State private var installerSheet: ListSheet?
 
     var body: some View {
         content
@@ -27,6 +27,13 @@ struct DeviceFormWindow: View {
             .onChange(of: installer.completedCount) {
                 androids = InstalledAndroid.findAll()
                 preferredAndroidID = installer.lastInstalledImageID
+            }
+            .sheet(item: $installerSheet) { sheet in
+                if sheet == .setup {
+                    SetupView()
+                } else {
+                    InstallAndroidView()
+                }
             }
             .alert("บันทึกไม่สำเร็จ", isPresented: isShowingSaveProblem) {
                 Button("ตกลง") {}
@@ -43,7 +50,7 @@ struct DeviceFormWindow: View {
         } else if let mode {
             DeviceFormView(
                 mode: mode, cameras: cameras, androids: androids, preferredAndroidID: preferredAndroidID,
-                onInstallMore: { openWindow(id: InstallerWindow.idForInstalling) },
+                onInstallMore: { installerSheet = ListSheet.forInstalling },
                 onCancel: { dismiss() }, onSave: save)
         } else {
             ProgressView()

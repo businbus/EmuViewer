@@ -27,10 +27,10 @@ struct DeviceRow: Identifiable {
 /// The first window: the emulators of this Mac. Open one, or add, edit and delete.
 struct DeviceListView: View {
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.dismissWindow) private var dismissWindow
     @Environment(DeviceCatalog.self) private var catalog
     @Environment(EmulatorFleet.self) private var fleet
     @Environment(AndroidInstaller.self) private var installer
+    @Environment(Navigator.self) private var navigator
     @State private var rows: [DeviceRow] = []
     @State private var selectedID: VirtualDevice.ID?
     @State private var problem: String?
@@ -50,7 +50,8 @@ struct DeviceListView: View {
             Divider()
             bottomBar
         }
-        .frame(width: 560, height: 380)
+        .frame(width: 560, height: 520)
+        .sheet(item: sheetBinding) { sheet in sheetContent(sheet) }
         .toolbar { toolbarButtons }
         .alert(deleteTitle, isPresented: isAskingToDelete, presenting: askingToDelete) { _ in
             Button("ลบถาวร", role: .destructive) { confirmDelete() }
@@ -67,6 +68,8 @@ struct DeviceListView: View {
             load(opening: true)
             askForSetupOnce()
         }
+        .task { await reloadWhenTheFolderChanges() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in reload() }
         .onChange(of: catalog.changeCount) { reload() }
         .onChange(of: fleet.runningIDs) { reload() }
     }
@@ -79,7 +82,7 @@ struct DeviceListView: View {
         } description: {
             Text("สร้างเครื่องจำลองเครื่องแรกได้เลย")
         } actions: {
-            Button("เพิ่มอุปกรณ์…") { openWindow(value: DeviceFormRequest(deviceID: nil)) }
+            Button("เพิ่มอุปกรณ์…") { navigator.sheet = .form(DeviceFormRequest(deviceID: nil)) }
                 .buttonStyle(.borderedProminent)
         }
     }
@@ -151,8 +154,11 @@ struct DeviceListView: View {
             Button("ลบ…", systemImage: "trash") { askingToDelete = selectedRow }
                 .disabled(!canChangeSelected)
                 .help(changeHelp(idle: "ลบอุปกรณ์ที่เลือก"))
-            Button("เพิ่มอุปกรณ์…", systemImage: "plus") { openWindow(value: DeviceFormRequest(deviceID: nil)) }
+            Button("เพิ่มอุปกรณ์…", systemImage: "plus") { navigator.sheet = .form(DeviceFormRequest(deviceID: nil)) }
                 .help("เพิ่มอุปกรณ์ใหม่")
+            Button("โหลดรายการใหม่", systemImage: "arrow.clockwise", action: reload)
+                .keyboardShortcut("r")
+                .help("โหลดรายการอุปกรณ์ใหม่ (⌘R)")
         }
     }
 
@@ -195,7 +201,7 @@ struct DeviceListView: View {
         guard let selectedRow else {
             return // Intentional no-op: the button is disabled when nothing is selected.
         }
-        openWindow(value: DeviceFormRequest(deviceID: selectedRow.id))
+        navigator.sheet = .form(DeviceFormRequest(deviceID: selectedRow.id))
     }
 
     private func confirmDelete() {
@@ -254,7 +260,7 @@ struct DeviceListView: View {
             return
         }
         installer.hasAskedForSetup = true
-        openWindow(id: "setup")
+        navigator.sheet = .setup
     }
 
     private func startSelectedWithoutWindow() {
@@ -272,7 +278,43 @@ struct DeviceListView: View {
         guard fleet.confirmStart(device) else {
             return // Intentional no-op: the user chose not to open another emulator.
         }
-        openWindow(value: device)
-        dismissWindow()
+        openWindow(value: device) // The list stays open: the user may want to open another device.
+    }
+
+    // MARK: Sheets
+
+    private var sheetBinding: Binding<ListSheet?> {
+        Binding(get: { navigator.sheet }, set: { navigator.sheet = $0 })
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ sheet: ListSheet) -> some View {
+        switch sheet {
+        case .form(let request):
+            DeviceFormWindow(request: request)
+        case .install:
+            InstallAndroidView()
+        case .setup:
+            SetupView()
+        }
+    }
+
+    // MARK: Keeping the list current
+
+    /// Devices made or deleted somewhere else (Android Studio, a terminal) show up within a few seconds.
+    private func reloadWhenTheFolderChanges() async {
+        var seen = Self.folderStamp()
+        while !Task.isCancelled {
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            let now = Self.folderStamp()
+            if now != seen {
+                seen = now
+                reload()
+            }
+        }
+    }
+
+    private static func folderStamp() -> Date? {
+        try? VirtualDevice.folder.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
     }
 }

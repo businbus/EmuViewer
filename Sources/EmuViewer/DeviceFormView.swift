@@ -249,8 +249,10 @@ struct DeviceFormView: View {
 
     // MARK: Rules
 
+    /// A sheet hangs from the list window, so it must not be taller than the screen. The form scrolls if it is cut.
     private var formHeight: CGFloat {
-        Self.height(isAdding: isAdding)
+        let screen = NSScreen.main?.visibleFrame.height ?? 800
+        return min(Self.height(isAdding: isAdding), screen - 160)
     }
 
     private var isAdding: Bool {

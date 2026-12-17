@@ -12,37 +12,7 @@ struct EmuViewerApp: App {
                 .environment(catalog)
                 .environment(appDelegate.fleet)
                 .environment(appDelegate.installer)
-        }
-        .windowResizability(.contentSize)
-        .restorationBehavior(.disabled)
-
-        WindowGroup("แก้ไขอุปกรณ์", for: DeviceFormRequest.self) { $request in
-            if let request {
-                DeviceFormWindow(request: request)
-                    .environment(catalog)
-                    .environment(appDelegate.installer)
-            }
-        }
-        .defaultWindowPlacement { content, context in
-            // Without this each window opens a little lower than the last one and the bottom runs off the screen.
-            let contentArea = CGRect(origin: .zero, size: content.sizeThatFits(.unspecified))
-            let windowSize = NSWindow.frameRect(forContentRect: contentArea, styleMask: .titled).size
-            let screenHeight = context.defaultDisplay.visibleRect.height
-            return WindowPlacement(.center, size: CGSize(width: windowSize.width, height: min(windowSize.height, screenHeight)))
-        }
-        .windowResizability(.contentSize)
-        .restorationBehavior(.disabled)
-
-        Window("ตั้งค่าครั้งแรก", id: "setup") {
-            SetupView()
-                .environment(appDelegate.installer)
-        }
-        .windowResizability(.contentSize)
-        .restorationBehavior(.disabled)
-
-        Window("ติดตั้ง Android", id: "install-android") {
-            InstallAndroidView()
-                .environment(appDelegate.installer)
+                .environment(appDelegate.navigator)
         }
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
@@ -63,7 +33,7 @@ struct EmuViewerApp: App {
         }
 
         MenuBarExtra {
-            MenuBarContent(fleet: appDelegate.fleet, installer: appDelegate.installer)
+            MenuBarContent(fleet: appDelegate.fleet, installer: appDelegate.installer, navigator: appDelegate.navigator)
         } label: {
             MenuBarIcon(fleet: appDelegate.fleet)
         }
@@ -76,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let sessions: EmulatorSessions
     let fleet: EmulatorFleet
     let installer = AndroidInstaller()
+    let navigator = Navigator()
 
     override init() {
         let sessions = EmulatorSessions()
