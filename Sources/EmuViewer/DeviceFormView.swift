@@ -43,7 +43,6 @@ struct DeviceFormView: View {
     }
 
     static let width: CGFloat = 480
-    private static let tallestSheet: CGFloat = 620
 
     /// Tall enough to show every section without scrolling. The add form has two more rows.
     static func height(isAdding: Bool) -> CGFloat {
@@ -127,7 +126,9 @@ struct DeviceFormView: View {
             Divider()
             buttons
         }
-        .frame(minWidth: Self.width, maxWidth: Self.width, minHeight: 440, idealHeight: formHeight, maxHeight: formHeight)
+        // Flexible limits make the sheet resizable: it opens at the ideal size and the user can drag it larger.
+        .frame(minWidth: Self.width, idealWidth: Self.width, maxWidth: .infinity,
+               minHeight: 440, idealHeight: formHeight, maxHeight: .infinity)
         .onChange(of: preferredAndroidID) {
             // An Android was installed while the form was open: pick it, and keep everything else as it is.
             if isAdding, let preferredAndroidID, androids.contains(where: { $0.id == preferredAndroidID }) {
@@ -267,8 +268,7 @@ struct DeviceFormView: View {
     /// A sheet hangs from the list window, so it must not be taller than the screen. The form scrolls if it is cut.
     private var formHeight: CGFloat {
         let screen = NSScreen.main?.visibleFrame.height ?? 800
-        // About as tall as the list window behind it, so the sheet does not stick out past it.
-        return min(Self.height(isAdding: isAdding), Self.tallestSheet, screen - 160)
+        return min(Self.height(isAdding: isAdding), screen - 160)
     }
 
     private var isAdding: Bool {

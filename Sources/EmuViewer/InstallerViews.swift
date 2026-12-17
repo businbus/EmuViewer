@@ -332,7 +332,7 @@ struct InstallAndroidView: View {
             }
             .padding()
         }
-        .frame(width: 480, height: 480)
+        .frame(minWidth: 420, idealWidth: 480, maxWidth: .infinity, minHeight: 360, idealHeight: 480, maxHeight: .infinity)
     }
 
     private var installButtonTitle: String {
