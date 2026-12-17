@@ -2,8 +2,8 @@ import CryptoKit
 import Foundation
 import os
 
-/// Installs Android system images and the SDK tools. It runs sdkmanager, except for sdkmanager itself,
-/// which has to be downloaded from Google first. The windows and the menu only read what it says.
+/// Installs Android system images and the SDK tools. System images are downloaded and unpacked here, without Java.
+/// The other tools go through sdkmanager, which has to be downloaded from Google first. The windows and the menu only read what it says.
 @MainActor
 @Observable
 final class AndroidInstaller {
@@ -44,14 +44,20 @@ final class AndroidInstaller {
 
     @ObservationIgnored private let makeSDK: () -> AndroidSDK
     @ObservationIgnored private let findJava: () -> URL?
+    /// System images are downloaded and unpacked here, so Java is not needed. sdkmanager is still used for the other packages.
+    @ObservationIgnored private let installsImagesDirectly: Bool
     @ObservationIgnored private var task: Task<Void, Never>?
     @ObservationIgnored private var licenseAnswer: CheckedContinuation<Bool, Never>?
     @ObservationIgnored private var catalog: RepositoryCatalog?
     @ObservationIgnored private var recentLines: [String] = []
 
-    init(makeSDK: @escaping () -> AndroidSDK = { .current }, findJava: @escaping () -> URL? = { JavaLocator.javaHome() }) {
+    init(
+        makeSDK: @escaping () -> AndroidSDK = { .current }, findJava: @escaping () -> URL? = { JavaLocator.javaHome() },
+        installsImagesDirectly: Bool = true
+    ) {
         self.makeSDK = makeSDK
         self.findJava = findJava
+        self.installsImagesDirectly = installsImagesDirectly
     }
 
     var isBusy: Bool {
@@ -155,7 +161,13 @@ final class AndroidInstaller {
         if job.packages.contains(Self.commandLineToolsPackage), !sdk.has(.commandLineTools) {
             try await installCommandLineTools(into: sdk)
         }
-        let others = job.packages.filter { $0 != Self.commandLineToolsPackage }
+        var others = job.packages.filter { $0 != Self.commandLineToolsPackage }
+        if installsImagesDirectly {
+            for image in others.filter({ $0.hasPrefix("system-images;") }) {
+                try await installSystemImage(image, into: sdk)
+            }
+            others = others.filter { !$0.hasPrefix("system-images;") }
+        }
         guard !others.isEmpty else {
             return
         }
@@ -211,16 +223,80 @@ final class AndroidInstaller {
         }
     }
 
+    // MARK: System images, without sdkmanager
+
+    /// Downloads the image from Google, checks it against the checksum in Google's list, unpacks it where
+    /// sdkmanager would have put it, and writes the `package.xml` that sdkmanager would have written.
+    private func installSystemImage(_ path: String, into sdk: AndroidSDK) async throws {
+        let package = try await loadedPackage(path)
+        try Task.checkCancellation()
+        if !package.isLicenseAccepted(in: sdk) {
+            guard await askLicense(package.licenseText) else {
+                cancel() // Not accepting means not installing, and it is not a failure.
+                throw CancellationError()
+            }
+            try package.recordLicenseAccepted(in: sdk)
+        }
+        let work = sdk.folder.appending(path: ".emuviewer-download")
+        try? FileManager.default.removeItem(at: work) // A leftover of an earlier try.
+        try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: work) }
+
+        stage = .downloading
+        let zip = work.appending(path: package.zipURL.lastPathComponent)
+        try await download(package.zipURL, to: zip)
+
+        stage = .unpacking
+        percent = nil
+        try await Task.detached { try Self.verify(zip, sha1: package.sha1) }.value
+        let unpacked = work.appending(path: "unpacked")
+        try await Task.detached { try Self.unzip(zip, into: unpacked) }.value
+        try Self.placeImage(from: unpacked, package: package, into: sdk)
+    }
+
+    private func loadedPackage(_ path: String) async throws -> SystemImagePackage {
+        guard let address = SystemImagePackage.listAddress(for: path), let url = URL(string: address) else {
+            throw AppError("ไม่รู้จักชนิดของ image \(path)")
+        }
+        let (data, response) = try await URLSession.shared.data(from: url)
+        guard (response as? HTTPURLResponse)?.statusCode == 200, let text = String(data: data, encoding: .utf8) else {
+            throw AppError("อ่านรายการจาก Google ไม่ได้")
+        }
+        guard let package = SystemImagePackage.parse(path: path, listText: text, listAddress: address) else {
+            throw AppError("ไม่เจอ \(path) ในรายการของ Google")
+        }
+        return package
+    }
+
+    /// The zip holds one folder, named after the CPU type. It goes to its place in the SDK, with its package.xml.
+    nonisolated static func placeImage(from unpacked: URL, package: SystemImagePackage, into sdk: AndroidSDK) throws {
+        let folders = try FileManager.default.contentsOfDirectory(at: unpacked, includingPropertiesForKeys: [.isDirectoryKey])
+            .filter { (try? $0.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) == true }
+        guard folders.count == 1, let image = folders.first else {
+            throw AppError("ไฟล์ที่ดาวน์โหลดมาไม่มีโฟลเดอร์ image เพียงหนึ่งโฟลเดอร์")
+        }
+        let destination = sdk.folder.appending(path: package.relativeFolder)
+        try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? FileManager.default.removeItem(at: destination) // Only a broken half install can be here.
+        try FileManager.default.moveItem(at: image, to: destination)
+        try package.packageXML.write(to: destination.appending(path: "package.xml"), atomically: true, encoding: .utf8)
+    }
+
+    /// The window shows the license. Only the user may accept it.
+    private func askLicense(_ text: String) async -> Bool {
+        await withCheckedContinuation { continuation in
+            licenseAnswer = continuation
+            phase = .askingLicense(text)
+        }
+    }
+
     /// "Review licenses?" only shows the text. "Accept?" is the user's decision, so the window asks.
     private func answer(question: String, using process: SDKManagerProcess) async {
         guard question.contains("Accept?") else {
             process.answer("y\n")
             return
         }
-        let accepted = await withCheckedContinuation { continuation in
-            licenseAnswer = continuation
-            phase = .askingLicense(Self.licenseText(from: question))
-        }
+        let accepted = await askLicense(Self.licenseText(from: question))
         process.answer(accepted ? "y\n" : "n\n")
         if !accepted {
             cancel() // Not accepting means not installing, and it is not a failure.

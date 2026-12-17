@@ -30,7 +30,7 @@ struct AndroidInstallerTests {
     """
 
     private func installer(for sdk: TemporarySDK, java: URL? = URL(filePath: "/usr")) -> AndroidInstaller {
-        AndroidInstaller(makeSDK: { sdk.value }, findJava: { java })
+        AndroidInstaller(makeSDK: { sdk.value }, findJava: { java }, installsImagesDirectly: false)
     }
 
     private func imageFolder(_ sdk: TemporarySDK) -> URL {
