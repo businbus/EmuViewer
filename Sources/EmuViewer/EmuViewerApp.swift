@@ -14,7 +14,7 @@ struct EmuViewerApp: App {
                 .environment(appDelegate.installer)
                 .environment(appDelegate.navigator)
         }
-        .windowResizability(.contentSize)
+        .windowResizability(.contentMinSize)
         .restorationBehavior(.disabled)
 
         WindowGroup(for: VirtualDevice.self) { $device in
@@ -57,6 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         fleet.startPolling()
+        SnapshotTool.startIfRequested(navigator: navigator)
         if let deviceID = LaunchOptions.headlessDeviceID {
             Task { await fleet.startWithoutWindow(deviceID: deviceID) }
         }

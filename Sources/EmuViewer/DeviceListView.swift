@@ -71,7 +71,7 @@ struct DeviceListView: View {
             Divider()
             bottomBar
         }
-        .frame(width: 560, height: 520)
+        .frame(minWidth: 480, idealWidth: 560, maxWidth: .infinity, minHeight: 360, idealHeight: 520, maxHeight: .infinity)
         .sheet(item: sheetBinding) { sheet in sheetContent(sheet) }
         .toolbar { toolbarButtons }
         .alert("ลบอุปกรณ์นี้ไหม", isPresented: isAskingToDelete, presenting: askingToDelete) { _ in
