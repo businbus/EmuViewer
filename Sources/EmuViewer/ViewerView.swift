@@ -21,6 +21,7 @@ struct ViewerView: View {
             controls
         }
         .navigationTitle(device.displayName)
+        .toolbar { ToolbarItem(placement: .automatic) { framesPerSecond } }
         .task {
             session.start()
             await SmoothnessTest.runIfRequested(on: session)
@@ -39,7 +40,13 @@ struct ViewerView: View {
     private var content: some View {
         switch session.state {
         case .starting:
-            ProgressView("กำลังเปิด emulator…")
+            VStack(spacing: 8) {
+                ProgressView()
+                Text("กำลังเปิด \(device.displayName)…")
+                Text("ครั้งแรกอาจใช้เวลาครึ่งนาทีหรือมากกว่า")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         case .viewing(let screen):
             DeviceScreen(renderer: screen.renderer, input: screen.connection)
                 .aspectRatio(CGFloat(device.screenWidth) / CGFloat(device.screenHeight), contentMode: .fit)
@@ -65,7 +72,6 @@ struct ViewerView: View {
             button("Recent", key: "AppSwitch")
         }
         .frame(maxWidth: .infinity)
-        .overlay(alignment: .trailing) { framesPerSecond }
         .padding(8)
     }
 

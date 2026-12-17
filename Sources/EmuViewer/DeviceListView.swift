@@ -16,6 +16,15 @@ struct DeviceRow: Identifiable {
         return "\(size) · \(details.densityDPI) dpi · RAM \(details.ramGB) GB"
     }
 
+    /// The small labels under the name: screen size, density and memory.
+    var chips: [String] {
+        let size = "\(device.screenWidth)×\(device.screenHeight)"
+        guard let details else {
+            return [size]
+        }
+        return [size, "\(details.densityDPI) dpi", "RAM \(details.ramGB) GB"]
+    }
+
     var androidName: String {
         guard let details else {
             return ""
@@ -119,9 +128,16 @@ struct DeviceListView: View {
                         .fontWeight(.semibold)
                     Text(verbatim: row.androidName)
                         .font(.subheadline)
-                    Text(verbatim: row.summary)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    HStack(spacing: 6) {
+                        ForEach(row.chips, id: \.self) { chip in
+                            Text(verbatim: chip)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 1)
+                                .background(.quaternary, in: Capsule())
+                        }
+                    }
                 }
                 Spacer()
                 statusDot(isRunning: row.isRunning)

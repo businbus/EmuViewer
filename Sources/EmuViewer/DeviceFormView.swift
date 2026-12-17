@@ -46,7 +46,7 @@ struct DeviceFormView: View {
 
     /// Tall enough to show every section without scrolling. The add form has two more rows.
     static func height(isAdding: Bool) -> CGFloat {
-        isAdding ? 869 : 759
+        isAdding ? 969 : 859
     }
 
     let mode: Mode
@@ -117,6 +117,7 @@ struct DeviceFormView: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
+                header
                 deviceSection
                 screenSection
                 resourceSection
@@ -136,6 +137,16 @@ struct DeviceFormView: View {
     }
 
     // MARK: Sections
+
+    private var header: some View {
+        Section {
+            InstallerHeader(
+                symbol: "iphone.gen3", tint: .accentColor,
+                title: isAdding ? "เพิ่มอุปกรณ์" : "แก้ไขอุปกรณ์",
+                subtitle: isAdding ? "ตั้งค่าเครื่องจำลองเครื่องใหม่" : nil)
+                .padding(.vertical, 4)
+        }
+    }
 
     private var deviceSection: some View {
         Section("อุปกรณ์") {
