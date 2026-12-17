@@ -112,6 +112,7 @@ struct AndroidInstallerTests {
         #!/bin/sh
         root="${1#--sdk_root=}"
         mkdir -p "$root/system-images/android-35/default/arm64-v8a"
+        mkdir -p "$root/.sdk/unzips" "$root/.sdk/objects" && echo partial > "$root/.sdk/objects/file"
         printf '[==        ] 20%% Downloading x\\r'
         exec sleep 30
         """
@@ -125,6 +126,7 @@ struct AndroidInstallerTests {
 
         #expect(installer.phase == .idle)
         #expect(!FileManager.default.fileExists(atPath: sdk.folder.appending(path: "system-images").path))
+        #expect(!FileManager.default.fileExists(atPath: sdk.folder.appending(path: ".sdk").path))
     }
 
     @Test func aFailedInstallCanBeTriedAgain() async throws {

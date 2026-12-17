@@ -356,6 +356,18 @@ final class AndroidInstaller {
             try? FileManager.default.removeItem(at: leftover)
         }
         try? FileManager.default.removeItem(at: sdk.folder.appending(path: ".emuviewer-download"))
+        removeSDKManagerCache(in: sdk)
+    }
+
+    /// sdkmanager keeps what it was unpacking in a hidden `.sdk` folder (about the size of the package) and
+    /// removes it itself only when the install finished. Only a folder that looks like that cache is removed.
+    private func removeSDKManagerCache(in sdk: AndroidSDK) {
+        let cache = sdk.folder.appending(path: ".sdk")
+        let names = Set((try? FileManager.default.contentsOfDirectory(atPath: cache.path)) ?? [])
+        guard names.isSubset(of: ["arch", "objects", "refs", "unzips"]), !names.isEmpty else {
+            return // Intentional no-op: no cache, or a folder this app did not recognise.
+        }
+        try? FileManager.default.removeItem(at: cache)
     }
 
     private func removeEmptyParents(of folder: URL, below root: URL) {
