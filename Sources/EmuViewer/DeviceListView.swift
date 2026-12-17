@@ -131,11 +131,36 @@ struct DeviceListView: View {
             }
             .padding(.vertical, 6)
         }
-        .contextMenu(forSelectionType: VirtualDevice.ID.self) { _ in
-            // Intentionally empty: this modifier is here for the double click below.
+        .contextMenu(forSelectionType: VirtualDevice.ID.self) { ids in
+            rowMenu(for: ids.first)
         } primaryAction: { _ in
             openSelected()
         }
+    }
+
+    /// The right click menu. Without a row under the pointer it offers what the toolbar offers.
+    @ViewBuilder
+    private func rowMenu(for id: VirtualDevice.ID?) -> some View {
+        if let id, let row = rows.first(where: { $0.id == id }) {
+            Button("เปิด") { choose(id); openSelected() }
+            Button("เปิดแบบไม่มีหน้าต่าง") { choose(id); startSelectedWithoutWindow() }
+                .disabled(row.isRunning)
+            Divider()
+            Button("แก้ไข…") { choose(id); startEditing() }
+                .disabled(row.isRunning)
+            Button("ลบ…", role: .destructive) { choose(id); askingToDelete = row }
+                .disabled(row.isRunning)
+            if row.isRunning {
+                Text("ปิดอุปกรณ์นี้ก่อน จึงจะแก้หรือลบได้")
+            }
+        } else {
+            Button("เพิ่มอุปกรณ์…") { navigator.sheet = .form(DeviceFormRequest(deviceID: nil)) }
+            Button("โหลดรายการใหม่", action: reload)
+        }
+    }
+
+    private func choose(_ id: VirtualDevice.ID) {
+        selectedID = id
     }
 
     private func statusDot(isRunning: Bool) -> some View {
