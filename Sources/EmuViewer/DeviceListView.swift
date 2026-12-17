@@ -107,11 +107,17 @@ struct DeviceListView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Spacer()
-            Button("เปิดแบบไม่มีหน้าต่าง", action: startSelectedWithoutWindow)
-                .disabled(selectedID == nil || selectedRow?.isRunning == true)
-            Button("เปิด", action: openSelected)
-                .keyboardShortcut(.defaultAction)
-                .disabled(selectedID == nil)
+            if selectedRow?.isRunning == true {
+                Button("ปิดเครื่อง", action: stopSelected)
+                Button("แสดงหน้าต่าง", action: openSelected)
+                    .keyboardShortcut(.defaultAction)
+            } else {
+                Button("เปิดแบบไม่มีหน้าต่าง", action: startSelectedWithoutWindow)
+                    .disabled(selectedID == nil)
+                Button("เปิด", action: openSelected)
+                    .keyboardShortcut(.defaultAction)
+                    .disabled(selectedID == nil)
+            }
         }
         .padding()
     }
@@ -124,7 +130,7 @@ struct DeviceListView: View {
     private var list: some View {
         List(rows, selection: $selectedID) { row in
             HStack(spacing: 12) {
-                phoneIcon(isRunning: row.isRunning)
+                deviceIcon(for: row)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.device.displayName)
                         .fontWeight(.semibold)
@@ -169,9 +175,13 @@ struct DeviceListView: View {
     @ViewBuilder
     private func rowMenu(for id: VirtualDevice.ID?) -> some View {
         if let id, let row = rows.first(where: { $0.id == id }) {
-            Button("เปิด") { choose(id); openSelected() }
-            Button("เปิดแบบไม่มีหน้าต่าง") { choose(id); startSelectedWithoutWindow() }
-                .disabled(row.isRunning)
+            if row.isRunning {
+                Button("แสดงหน้าต่าง") { choose(id); openSelected() }
+                Button("ปิดเครื่อง") { choose(id); stopSelected() }
+            } else {
+                Button("เปิด") { choose(id); openSelected() }
+                Button("เปิดแบบไม่มีหน้าต่าง") { choose(id); startSelectedWithoutWindow() }
+            }
             Divider()
             Button("แก้ไข…") { choose(id); startEditing() }
                 .disabled(row.isRunning)
@@ -198,9 +208,12 @@ struct DeviceListView: View {
             .frame(width: 9, height: 9)
     }
 
-    /// A small phone: dark body, grey edge, green edge while the emulator is running.
-    private func phoneIcon(isRunning: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 7)
+    /// A small phone, or a wider tablet when the screen is wider than it is tall.
+    /// Dark body, grey edge, green edge while the emulator is running.
+    private func deviceIcon(for row: DeviceRow) -> some View {
+        let isRunning = row.isRunning
+        let isWide = row.device.screenWidth > row.device.screenHeight
+        return RoundedRectangle(cornerRadius: 7)
             .fill(Color.black.opacity(0.45))
             .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(isRunning ? Color.green : Color.secondary, lineWidth: 1.5))
             .overlay {
@@ -210,7 +223,8 @@ struct DeviceListView: View {
                         .foregroundStyle(.green)
                 }
             }
-            .frame(width: 24, height: 40)
+            .frame(width: isWide ? 40 : 24, height: isWide ? 28 : 40)
+            .frame(width: 40, height: 40)
     }
 
 
@@ -330,6 +344,13 @@ struct DeviceListView: View {
         }
         installer.hasAskedForSetup = true
         navigator.sheet = .setup
+    }
+
+    private func stopSelected() {
+        guard let device = selectedRow?.device else {
+            return // Intentional no-op: the button only shows for a chosen row.
+        }
+        Task { await fleet.stop(device) }
     }
 
     private func startSelectedWithoutWindow() {

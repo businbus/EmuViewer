@@ -149,12 +149,20 @@ struct DeviceFormView: View {
     }
 
     private var deviceSection: some View {
-        Section("อุปกรณ์") {
+        Section {
             TextField("ชื่อ", text: $name)
                 .multilineTextAlignment(.trailing)
             androidRow
+        } header: {
+            Text("อุปกรณ์")
+        } footer: {
+            if !isAdding {
+                Text("Android และพื้นที่เก็บข้อมูลเปลี่ยนไม่ได้หลังสร้างเครื่อง เพราะข้อมูลในเครื่องผูกกับค่าเหล่านี้")
+            }
         }
     }
+
+    private static let lockedReason = "เปลี่ยนไม่ได้หลังสร้างเครื่อง เพราะข้อมูลในเครื่องผูกกับค่านี้"
 
     @ViewBuilder
     private var androidRow: some View {
@@ -169,6 +177,7 @@ struct DeviceFormView: View {
                 .help("ติดตั้ง Android เวอร์ชันอื่นจาก Google")
         case .edit(_, let details):
             LabeledContent("Android", value: AndroidRelease.name(api: details.androidAPI))
+                .help(Self.lockedReason)
         }
     }
 
@@ -215,6 +224,7 @@ struct DeviceFormView: View {
             }
         } else {
             LabeledContent("พื้นที่เก็บข้อมูล", value: "\(storageGB) GB") // Cannot change after the emulator is made.
+                .help(Self.lockedReason)
         }
     }
 
