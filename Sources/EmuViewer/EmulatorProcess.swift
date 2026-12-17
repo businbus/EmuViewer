@@ -20,7 +20,8 @@ struct RunningEmulator: Equatable, Identifiable {
 @MainActor
 final class EmulatorProcess {
     private static let home = FileManager.default.homeDirectoryForCurrentUser
-    private static let sdk = home.appending(path: "Library/Android/sdk")
+    /// The SDK can change while the app runs, because the user can pick another folder in the setup window.
+    private static var sdk: URL { AndroidSDK.current.folder }
     private static let runningFolderInsideHome = "Library/Caches/TemporaryItems/avd/running"
     /// Android Studio looks for emulators in the real home folder and then opens them in its own tab, where closing
     /// the tab stops the emulator. Our emulators use this folder as their home, so Studio does not see them.

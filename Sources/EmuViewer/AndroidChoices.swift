@@ -23,7 +23,7 @@ struct InstalledAndroid: Identifiable, Hashable {
     }
 
     static func findAll() -> [InstalledAndroid] {
-        let folder = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Android/sdk/system-images")
+        let folder = AndroidSDK.current.systemImagesFolder
         let versions = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? [] // None installed yet.
         var found: [InstalledAndroid] = []
         for version in versions {
@@ -65,9 +65,8 @@ struct MacCamera: Hashable {
 
     /// Asks the emulator for the cameras. Returns an empty list, and logs why, if it cannot.
     static func findAll() async -> [MacCamera] {
-        let emulator = FileManager.default.homeDirectoryForCurrentUser.appending(path: "Library/Android/sdk/emulator/emulator")
         let process = Process()
-        process.executableURL = emulator
+        process.executableURL = AndroidSDK.current.url(of: .emulator)
         process.arguments = ["-webcam-list"]
         let output = Pipe()
         process.standardOutput = output

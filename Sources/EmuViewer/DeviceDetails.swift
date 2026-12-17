@@ -56,7 +56,7 @@ extension VirtualDevice {
 /// The Android version names for the API levels, because the settings only hold the level.
 enum AndroidRelease {
     private static let versions = [
-        28: "9", 29: "10", 30: "11", 31: "12", 32: "12L", 33: "13", 34: "14", 35: "15", 36: "16", 37: "17",
+        21: "5.0", 22: "5.1", 23: "6", 24: "7", 25: "7.1", 26: "8", 27: "8.1", 28: "9", 29: "10", 30: "11", 31: "12", 32: "12L", 33: "13", 34: "14", 35: "15", 36: "16", 37: "17",
     ]
 
     /// "Android 17", for places where there is not enough room for the API level.

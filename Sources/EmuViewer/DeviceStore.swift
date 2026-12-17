@@ -16,9 +16,7 @@ struct DeviceStore {
     let runningIDs: () -> Set<String>
 
     static func standard(runningIDs: @escaping () -> Set<String>) -> DeviceStore {
-        let home = FileManager.default.homeDirectoryForCurrentUser
-        return DeviceStore(
-            folder: VirtualDevice.folder, sdkFolder: home.appending(path: "Library/Android/sdk"), runningIDs: runningIDs)
+        DeviceStore(folder: VirtualDevice.folder, sdkFolder: AndroidSDK.current.folder, runningIDs: runningIDs)
     }
 
     // MARK: Create
@@ -220,11 +218,14 @@ struct DeviceStore {
 @Observable
 final class DeviceCatalog {
     private(set) var changeCount = 0
-    @ObservationIgnored private let store: DeviceStore
+    /// Made again for every change, because the user can pick another SDK folder while the app runs.
+    @ObservationIgnored private let makeStore: () -> DeviceStore
 
-    init(store: DeviceStore = .standard(runningIDs: { EmulatorProcess.runningDeviceIDs() })) {
-        self.store = store
+    init(makeStore: @escaping () -> DeviceStore = { .standard(runningIDs: { EmulatorProcess.runningDeviceIDs() }) }) {
+        self.makeStore = makeStore
     }
+
+    private var store: DeviceStore { makeStore() }
 
     func create(_ settings: DeviceSettings, image: InstalledAndroid) throws {
         _ = try store.create(settings, image: image)
