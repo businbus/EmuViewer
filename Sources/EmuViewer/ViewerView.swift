@@ -8,6 +8,8 @@ struct ViewerView: View {
     @Environment(\.dismiss) private var dismiss
     let session: EmulatorSession
     let sessions: EmulatorSessions
+    @State private var apk = ApkInstaller()
+    @State private var isDropTargeted = false
 
     private var device: VirtualDevice { session.device }
 
@@ -17,6 +19,8 @@ struct ViewerView: View {
                 .frame(
                     minWidth: 200, idealWidth: startingSize.width, maxWidth: .infinity,
                     minHeight: 200, idealHeight: startingSize.height, maxHeight: .infinity)
+                .dropDestination(for: URL.self, action: dropApks, isTargeted: { isDropTargeted = $0 })
+                .overlay { apkOverlay }
             Divider()
             controls
         }
@@ -31,9 +35,83 @@ struct ViewerView: View {
                 dismiss()
             }
         }
+        .alert(failureTitle, isPresented: isShowingFailure) {
+            Button("ตกลง") { apk.dismiss() }
+        } message: {
+            Text(failureMessage)
+        }
         .onDisappear {
             Task { await sessions.close(session) }
         }
+    }
+
+    // MARK: Dropped APK files
+
+    private func dropApks(_ urls: [URL], _ location: CGPoint) -> Bool {
+        guard isViewing, !apk.isInstalling else {
+            return false // A device that is still starting, or busy with an install, takes no files.
+        }
+        let serial = EmulatorProcess.runningEmulators().first { $0.deviceID == device.id }?.adbSerial
+        Task { await apk.install(urls, serial: serial) }
+        return true
+    }
+
+    @ViewBuilder
+    private var apkOverlay: some View {
+        if case .installing(let file, let number, let total) = apk.state {
+            apkCard {
+                ProgressView()
+                Text("กำลังติดตั้ง \(file)").fontWeight(.semibold)
+                if total > 1 {
+                    Text("ไฟล์ที่ \(number) จาก \(total)").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } else if case .done(let file) = apk.state {
+            apkCard {
+                Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(.green)
+                Text("ติดตั้ง \(file) แล้ว").fontWeight(.semibold)
+                Text("เปิดได้จากรายการแอปในเครื่อง").font(.caption).foregroundStyle(.secondary)
+            }
+            .task {
+                try? await Task.sleep(nanoseconds: 3_000_000_000)
+                apk.dismiss()
+            }
+        } else if isDropTargeted, isViewing {
+            apkCard {
+                Image(systemName: "arrow.down.to.line").font(.largeTitle).foregroundStyle(.tint)
+                Text("ปล่อยเพื่อติดตั้ง").fontWeight(.semibold)
+                Text("ไฟล์ .apk").font(.caption).foregroundStyle(.secondary)
+            }
+            .allowsHitTesting(false) // The drop must reach the screen below.
+        }
+    }
+
+    private func apkCard<Body: View>(@ViewBuilder _ body: () -> Body) -> some View {
+        VStack(spacing: 8, content: body)
+            .padding(24)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+    }
+
+    private var failure: (file: String, reason: String, code: String?)? {
+        if case .failed(let file, let reason, let code) = apk.state {
+            return (file, reason, code)
+        }
+        return nil
+    }
+
+    private var failureTitle: String {
+        "ติดตั้ง \(failure?.file ?? "") ไม่สำเร็จ"
+    }
+
+    private var failureMessage: String {
+        guard let failure else {
+            return ""
+        }
+        return failure.code.map { "\(failure.reason)\n\($0)" } ?? failure.reason
+    }
+
+    private var isShowingFailure: Binding<Bool> {
+        Binding(get: { failure != nil }, set: { if !$0 { apk.dismiss() } })
     }
 
     @ViewBuilder
