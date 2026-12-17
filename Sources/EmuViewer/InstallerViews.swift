@@ -306,14 +306,17 @@ struct InstallAndroidView: View {
 
     private var chooser: some View {
         VStack(spacing: 0) {
+            Text("ติดตั้ง Android") // A sheet has no title bar, so the title is a line of its own.
+                .font(.headline)
+                .padding(.top, 16)
             Picker("", selection: $withGooglePlay) {
                 Text("ไม่มี Google Play").tag(false)
                 Text("มี Google Play").tag(true)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .padding([.horizontal, .top])
-            .padding(.bottom, 8)
+            .padding(.horizontal)
+            .padding(.vertical, 10)
             .onChange(of: withGooglePlay) { selectedID = nil }
             content
             Divider()
@@ -361,8 +364,8 @@ struct InstallAndroidView: View {
                     }
                     Spacer()
                     if isInstalled(choice) {
-                        Label("ติดตั้งแล้ว", systemImage: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                        Text("ติดตั้งแล้ว")
+                            .foregroundStyle(.secondary)
                     } else {
                         Text(choice.sizeBytes.megabytesText)
                             .foregroundStyle(.secondary)

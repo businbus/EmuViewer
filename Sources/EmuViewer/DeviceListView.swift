@@ -25,6 +25,12 @@ struct DeviceRow: Identifiable {
         return [size, "\(details.densityDPI) dpi", "RAM \(details.ramGB) GB"]
     }
 
+    /// One grey line under the name: the Android version when the name lacks it, then size, density and memory.
+    var detailLine: String {
+        let parts = (showsAndroidName ? [androidName] : []) + chips
+        return parts.joined(separator: ", ")
+    }
+
     /// The name often says the version already, as in "Huawei AGS6 (Android 10)". Then it is not said twice.
     var showsAndroidName: Bool {
         !androidName.isEmpty && !device.displayName.localizedCaseInsensitiveContains("Android")
@@ -50,6 +56,7 @@ struct DeviceListView: View {
     @State private var problem: String?
     @State private var askingToDelete: DeviceRow?
     @State private var notice: String?
+    @FocusState private var isListFocused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
@@ -67,11 +74,12 @@ struct DeviceListView: View {
         .frame(width: 560, height: 520)
         .sheet(item: sheetBinding) { sheet in sheetContent(sheet) }
         .toolbar { toolbarButtons }
-        .alert(deleteTitle, isPresented: isAskingToDelete, presenting: askingToDelete) { _ in
+        .alert("ลบอุปกรณ์นี้ไหม", isPresented: isAskingToDelete, presenting: askingToDelete) { _ in
             Button("ลบถาวร", role: .destructive) { confirmDelete() }
             Button("ยกเลิก", role: .cancel) {}
-        } message: { _ in
-            Text("app และข้อมูลในอุปกรณ์นี้จะหายถาวร กู้คืนไม่ได้")
+        } message: { row in
+            // Short lines, because a long Thai line breaks in the middle of "กู้คืนไม่ได้".
+            Text("“\(row.device.displayName)”\napp และข้อมูลในเครื่องจะหายถาวร\nกู้คืนไม่ได้")
         }
         .alert("ลบไม่สำเร็จ", isPresented: isShowingNotice) {
             Button("ตกลง") {}
@@ -134,20 +142,9 @@ struct DeviceListView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.device.displayName)
                         .fontWeight(.semibold)
-                    if row.showsAndroidName {
-                        Text(verbatim: row.androidName)
-                            .font(.subheadline)
-                    }
-                    HStack(spacing: 6) {
-                        ForEach(row.chips, id: \.self) { chip in
-                            Text(verbatim: chip)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 1)
-                                .background(.quaternary, in: Capsule())
-                        }
-                    }
+                    Text(verbatim: row.detailLine)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
                 }
                 Spacer()
                 statusDot(isRunning: row.isRunning)
@@ -158,6 +155,8 @@ struct DeviceListView: View {
             .padding(.vertical, 6)
         }
         .listStyle(.plain)
+        .focused($isListFocused)
+        .onAppear { isListFocused = true } // A focused list draws the selected row in the system blue.
         .scrollContentBackground(.hidden)
         // One rounded card for all rows, inset from the window edge, as in the design.
         .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
@@ -214,7 +213,7 @@ struct DeviceListView: View {
         let isRunning = row.isRunning
         let isWide = row.device.screenWidth > row.device.screenHeight
         return RoundedRectangle(cornerRadius: 7)
-            .fill(Color.black.opacity(0.45))
+            .fill(Color.clear)
             .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(isRunning ? Color.green : Color.secondary, lineWidth: 1.5))
             .overlay {
                 if isRunning {
@@ -264,10 +263,6 @@ struct DeviceListView: View {
             return idle
         }
         return "ปิดอุปกรณ์นี้ก่อน จึงจะแก้หรือลบได้"
-    }
-
-    private var deleteTitle: String {
-        "ลบ “\(askingToDelete?.device.displayName ?? "")” ไหม"
     }
 
     private var isAskingToDelete: Binding<Bool> {
