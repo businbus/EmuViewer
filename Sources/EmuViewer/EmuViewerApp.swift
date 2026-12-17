@@ -11,6 +11,7 @@ struct EmuViewerApp: App {
             DeviceListView()
                 .environment(catalog)
                 .environment(appDelegate.fleet)
+                .environment(appDelegate.installer)
         }
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
@@ -19,6 +20,7 @@ struct EmuViewerApp: App {
             if let request {
                 DeviceFormWindow(request: request)
                     .environment(catalog)
+                    .environment(appDelegate.installer)
             }
         }
         .defaultWindowPlacement { content, context in
@@ -27,6 +29,20 @@ struct EmuViewerApp: App {
             let windowSize = NSWindow.frameRect(forContentRect: contentArea, styleMask: .titled).size
             let screenHeight = context.defaultDisplay.visibleRect.height
             return WindowPlacement(.center, size: CGSize(width: windowSize.width, height: min(windowSize.height, screenHeight)))
+        }
+        .windowResizability(.contentSize)
+        .restorationBehavior(.disabled)
+
+        Window("ตั้งค่าครั้งแรก", id: "setup") {
+            SetupView()
+                .environment(appDelegate.installer)
+        }
+        .windowResizability(.contentSize)
+        .restorationBehavior(.disabled)
+
+        Window("ติดตั้ง Android", id: "install-android") {
+            InstallAndroidView()
+                .environment(appDelegate.installer)
         }
         .windowResizability(.contentSize)
         .restorationBehavior(.disabled)
@@ -47,7 +63,7 @@ struct EmuViewerApp: App {
         }
 
         MenuBarExtra {
-            MenuBarContent(fleet: appDelegate.fleet)
+            MenuBarContent(fleet: appDelegate.fleet, installer: appDelegate.installer)
         } label: {
             MenuBarIcon(fleet: appDelegate.fleet)
         }
@@ -59,6 +75,7 @@ struct EmuViewerApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let sessions: EmulatorSessions
     let fleet: EmulatorFleet
+    let installer = AndroidInstaller()
 
     override init() {
         let sessions = EmulatorSessions()
@@ -94,6 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
         Task {
+            await installer.cancelAndWait() // An unfinished install would leave half a download behind.
             await fleet.stopAll(alsoStop)
             await sessions.closeAll()
             application.reply(toApplicationShouldTerminate: true)

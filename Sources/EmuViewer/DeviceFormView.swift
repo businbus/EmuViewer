@@ -52,6 +52,9 @@ struct DeviceFormView: View {
     let mode: Mode
     let cameras: [MacCamera]
     let androids: [InstalledAndroid]
+    /// The Android that was just installed, which the picker should switch to.
+    let preferredAndroidID: String?
+    let onInstallMore: () -> Void
     let onCancel: () -> Void
     let onSave: (DeviceSettings) -> Void
 
@@ -69,12 +72,14 @@ struct DeviceFormView: View {
     @State private var backCamera: String
 
     init(
-        mode: Mode, cameras: [MacCamera], androids: [InstalledAndroid],
-        onCancel: @escaping () -> Void, onSave: @escaping (DeviceSettings) -> Void
+        mode: Mode, cameras: [MacCamera], androids: [InstalledAndroid], preferredAndroidID: String?,
+        onInstallMore: @escaping () -> Void, onCancel: @escaping () -> Void, onSave: @escaping (DeviceSettings) -> Void
     ) {
         self.mode = mode
         self.cameras = cameras
         self.androids = androids
+        self.preferredAndroidID = preferredAndroidID
+        self.onInstallMore = onInstallMore
         self.onCancel = onCancel
         self.onSave = onSave
 
@@ -122,6 +127,12 @@ struct DeviceFormView: View {
             buttons
         }
         .frame(minWidth: Self.width, maxWidth: Self.width, minHeight: 440, idealHeight: formHeight, maxHeight: formHeight)
+        .onChange(of: preferredAndroidID) {
+            // An Android was installed while the form was open: pick it, and keep everything else as it is.
+            if isAdding, let preferredAndroidID, androids.contains(where: { $0.id == preferredAndroidID }) {
+                androidID = preferredAndroidID
+            }
+        }
     }
 
     // MARK: Sections
@@ -143,10 +154,8 @@ struct DeviceFormView: View {
                     Text(android.label).tag(android.id)
                 }
             }
-            // Installing Android is step 5 of the plan.
-            Button("ติดตั้งเพิ่ม…") {}
-                .disabled(true)
-                .help("ยังไม่เปิดใช้ อยู่ในขั้น 5 ของแผน")
+            Button("ติดตั้งเพิ่ม…", action: onInstallMore)
+                .help("ติดตั้ง Android เวอร์ชันอื่นจาก Google")
         case .edit(_, let details):
             LabeledContent("Android", value: AndroidRelease.name(api: details.androidAPI))
         }

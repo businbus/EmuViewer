@@ -19,11 +19,14 @@ struct MenuBarIcon: View {
 struct MenuBarContent: View {
     @Environment(\.openWindow) private var openWindow
     let fleet: EmulatorFleet
-    @State private var loginItemProblem: String?
+    let installer: AndroidInstaller
 
     var body: some View {
         if let problem = fleet.problem {
             Text(problem)
+        }
+        if installer.isBusy, let job = installer.job {
+            Text(installer.percent.map { "กำลังติดตั้ง \(job.title)  \($0)%" } ?? "กำลังติดตั้ง \(job.title)")
         }
         if !runningDevices.isEmpty {
             Section("เปิดอยู่") {
@@ -73,8 +76,7 @@ struct MenuBarContent: View {
     @ViewBuilder
     private var commands: some View {
         Button("จัดการอุปกรณ์…") { bringToFront { openWindow(id: "devices") } }
-        Button("ติดตั้ง Android…") {}
-            .disabled(true) // Step 5 of PLAN.md.
+        Button("ติดตั้ง Android…") { bringToFront { openWindow(id: InstallerWindow.idForInstalling) } }
         Toggle("เปิดพร้อมเครื่อง", isOn: loginItemBinding)
         Divider()
         Button("ออกจาก EmuViewer") { NSApplication.shared.terminate(nil) }

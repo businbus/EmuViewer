@@ -23,6 +23,7 @@ struct DeviceListView: View {
     @Environment(\.dismissWindow) private var dismissWindow
     @Environment(DeviceCatalog.self) private var catalog
     @Environment(EmulatorFleet.self) private var fleet
+    @Environment(AndroidInstaller.self) private var installer
     @State private var rows: [DeviceRow] = []
     @State private var selectedID: VirtualDevice.ID?
     @State private var problem: String?
@@ -59,7 +60,10 @@ struct DeviceListView: View {
         } message: {
             Text(notice ?? "")
         }
-        .onAppear { load(opening: true) }
+        .onAppear {
+            load(opening: true)
+            askForSetupOnce()
+        }
         .onChange(of: catalog.changeCount) { reload() }
         .onChange(of: fleet.runningIDs) { reload() }
     }
@@ -201,6 +205,15 @@ struct DeviceListView: View {
         return devices.map { device in
             DeviceRow(device: device, details: try? device.readDetails(), isRunning: runningIDs.contains(device.id))
         }
+    }
+
+    /// A Mac without the Android tools gets the setup window once each time the app starts.
+    private func askForSetupOnce() {
+        guard !installer.hasAskedForSetup, !AndroidSDK.current.missingTools.isEmpty else {
+            return
+        }
+        installer.hasAskedForSetup = true
+        openWindow(id: "setup")
     }
 
     private func openSelected() {

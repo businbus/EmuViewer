@@ -10,17 +10,24 @@ struct DeviceFormWindow: View {
     let request: DeviceFormRequest
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openWindow) private var openWindow
     @Environment(DeviceCatalog.self) private var catalog
+    @Environment(AndroidInstaller.self) private var installer
     @State private var mode: DeviceFormView.Mode?
     @State private var problem: String?
     @State private var cameras: [MacCamera] = []
     @State private var androids: [InstalledAndroid] = []
+    @State private var preferredAndroidID: String?
     @State private var saveProblem: String?
 
     var body: some View {
         content
             .navigationTitle(request.deviceID == nil ? "เพิ่มอุปกรณ์" : "แก้ไขอุปกรณ์")
             .task { await load() }
+            .onChange(of: installer.completedCount) {
+                androids = InstalledAndroid.findAll()
+                preferredAndroidID = installer.lastInstalledImageID
+            }
             .alert("บันทึกไม่สำเร็จ", isPresented: isShowingSaveProblem) {
                 Button("ตกลง") {}
             } message: {
@@ -35,7 +42,8 @@ struct DeviceFormWindow: View {
                 .frame(width: DeviceFormView.width, height: windowHeight)
         } else if let mode {
             DeviceFormView(
-                mode: mode, cameras: cameras, androids: androids,
+                mode: mode, cameras: cameras, androids: androids, preferredAndroidID: preferredAndroidID,
+                onInstallMore: { openWindow(id: InstallerWindow.idForInstalling) },
                 onCancel: { dismiss() }, onSave: save)
         } else {
             ProgressView()
