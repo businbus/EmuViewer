@@ -13,7 +13,14 @@ struct DeviceRow: Identifiable {
         guard let details else {
             return size
         }
-        return "\(size), \(details.densityDPI) dpi, RAM \(details.ramGB) GB"
+        return "\(size) · \(details.densityDPI) dpi · RAM \(details.ramGB) GB"
+    }
+
+    var androidName: String {
+        guard let details else {
+            return ""
+        }
+        return AndroidRelease.name(api: details.androidAPI)
     }
 }
 
@@ -35,17 +42,13 @@ struct DeviceListView: View {
             if let problem {
                 ContentUnavailableView(
                     "เปิดรายการไม่ได้", systemImage: "exclamationmark.triangle", description: Text(problem))
+            } else if rows.isEmpty {
+                emptyState
             } else {
                 list
             }
             Divider()
-            HStack {
-                Spacer()
-                Button("เปิด", action: openSelected)
-                    .keyboardShortcut(.defaultAction)
-                    .disabled(selectedID == nil)
-            }
-            .padding()
+            bottomBar
         }
         .frame(width: 560, height: 380)
         .toolbar { toolbarButtons }
@@ -70,22 +73,60 @@ struct DeviceListView: View {
 
     // MARK: Pieces
 
+    private var emptyState: some View {
+        ContentUnavailableView {
+            Label("ยังไม่มีอุปกรณ์", systemImage: "iphone.slash")
+        } description: {
+            Text("สร้างเครื่องจำลองเครื่องแรกได้เลย")
+        } actions: {
+            Button("เพิ่มอุปกรณ์…") { openWindow(value: DeviceFormRequest(deviceID: nil)) }
+                .buttonStyle(.borderedProminent)
+        }
+    }
+
+    private var bottomBar: some View {
+        HStack {
+            Text(runningCountText)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer()
+            Button("เปิดแบบไม่มีหน้าต่าง", action: startSelectedWithoutWindow)
+                .disabled(selectedID == nil || selectedRow?.isRunning == true)
+            Button("เปิด", action: openSelected)
+                .keyboardShortcut(.defaultAction)
+                .disabled(selectedID == nil)
+        }
+        .padding()
+    }
+
+    private var runningCountText: String {
+        let count = rows.filter(\.isRunning).count
+        return count == 0 ? "" : "เปิดอยู่ \(count) เครื่อง"
+    }
+
     private var list: some View {
         List(rows, selection: $selectedID) { row in
             HStack(spacing: 12) {
-                VStack(alignment: .leading) {
+                Image(systemName: row.isRunning ? "iphone.gen3.radiowaves.left.and.right" : "iphone.gen3")
+                    .font(.title2)
+                    .foregroundStyle(row.isRunning ? Color.green : Color.secondary)
+                    .frame(width: 28)
+                VStack(alignment: .leading, spacing: 2) {
                     Text(row.device.displayName)
                         .fontWeight(.semibold)
-                    Text(verbatim: row.summary)
+                    Text(verbatim: row.androidName)
                         .font(.subheadline)
+                    Text(verbatim: row.summary)
+                        .font(.caption)
                         .foregroundStyle(.secondary)
                 }
                 Spacer()
                 statusDot(isRunning: row.isRunning)
                 Text(row.isRunning ? "เปิดอยู่" : "ปิดอยู่")
                     .font(.subheadline)
+                    .foregroundStyle(row.isRunning ? .primary : .secondary)
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 6)
         }
         .contextMenu(forSelectionType: VirtualDevice.ID.self) { _ in
             // Intentionally empty: this modifier is here for the double click below.
@@ -179,7 +220,7 @@ struct DeviceListView: View {
         guard !devices.isEmpty else {
             rows = []
             selectedID = nil
-            problem = "ยังไม่มี emulator ในเครื่อง กด + ที่แถบด้านบนเพื่อสร้าง"
+            problem = nil // The empty list has its own page.
             return
         }
         problem = nil
@@ -214,6 +255,13 @@ struct DeviceListView: View {
         }
         installer.hasAskedForSetup = true
         openWindow(id: "setup")
+    }
+
+    private func startSelectedWithoutWindow() {
+        guard let device = selectedRow?.device else {
+            return // Intentional no-op: the button is disabled when nothing is selected.
+        }
+        Task { await fleet.startWithoutWindow(device) }
     }
 
     private func openSelected() {

@@ -47,6 +47,16 @@ final class EmulatorSession {
         work = Task { await run() }
     }
 
+    /// Tries again after "แสดงหน้าจอไม่ได้". It attaches to the emulator if it still runs, or starts it again.
+    func retry() {
+        guard case .failed = state else {
+            return // Intentional no-op: the button only exists in the failed state.
+        }
+        work = nil
+        state = .starting
+        start()
+    }
+
     /// Closes the window's connection. The emulator stops too, unless it was running before the window was opened.
     func stop() async {
         await disconnect()

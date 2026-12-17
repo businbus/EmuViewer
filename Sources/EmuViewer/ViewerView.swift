@@ -46,8 +46,13 @@ struct ViewerView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.black)
         case .failed(let message):
-            ContentUnavailableView(
-                "แสดงหน้าจอไม่ได้", systemImage: "exclamationmark.triangle", description: Text(message))
+            ContentUnavailableView {
+                Label("แสดงหน้าจอไม่ได้", systemImage: "exclamationmark.triangle")
+            } description: {
+                Text(message)
+            } actions: {
+                Button("เปิดใหม่") { session.retry() }
+            }
         case .stopped:
             ProgressView() // The window closes by itself, see below.
         }

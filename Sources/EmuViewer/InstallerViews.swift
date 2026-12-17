@@ -8,6 +8,31 @@ enum InstallerWindow {
     }
 }
 
+/// The top of an installer window: a symbol, a title and one line under it.
+struct InstallerHeader: View {
+    let symbol: String
+    let tint: Color
+    let title: String
+    let subtitle: String?
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Image(systemName: symbol)
+                .font(.system(size: 38))
+                .foregroundStyle(tint)
+                .symbolRenderingMode(.hierarchical)
+            Text(title)
+                .font(.title3.weight(.semibold))
+            if let subtitle {
+                Text(subtitle)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
 /// What an install looks like while it runs and after it ended: progress, the license, done, failed.
 /// The setup window and the install window both show it, because the installer is the same.
 struct InstallerStatusView: View {
@@ -39,22 +64,45 @@ struct InstallerStatusView: View {
     }
 
     private var progress: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("กำลังติดตั้ง \(title)")
-                .font(.headline)
+        VStack(spacing: 12) {
+            InstallerHeader(symbol: "arrow.down.circle", tint: .accentColor, title: "กำลังติดตั้ง \(title)", subtitle: statusLine)
             if let percent = installer.percent, installer.stage != .preparing {
                 ProgressView(value: Double(percent), total: 100)
+                HStack {
+                    Text("\(percent)%")
+                    Spacer()
+                }
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
             } else {
                 ProgressView()
                     .progressViewStyle(.linear)
             }
-            Text(statusLine)
-                .foregroundStyle(.secondary)
+            stepLine
             HStack {
                 Spacer()
                 Button("ยกเลิกการติดตั้ง") { installer.cancel() }
             }
         }
+    }
+
+    /// "เตรียม › ดาวน์โหลด › แตกไฟล์" with the current step in bold.
+    private var stepLine: some View {
+        HStack(spacing: 6) {
+            stepName("เตรียม", is: .preparing)
+            Image(systemName: "chevron.right")
+            stepName("ดาวน์โหลด", is: .downloading)
+            Image(systemName: "chevron.right")
+            stepName("แตกไฟล์", is: .unpacking)
+        }
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+
+    private func stepName(_ name: String, is stage: AndroidInstaller.Stage) -> some View {
+        Text(name)
+            .fontWeight(installer.stage == stage ? .semibold : .regular)
+            .foregroundStyle(installer.stage == stage ? Color.primary : Color.secondary)
     }
 
     private var statusLine: String {
@@ -71,10 +119,7 @@ struct InstallerStatusView: View {
 
     private func license(_ text: String) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("เงื่อนไขของ Google")
-                .font(.headline)
-            Text("ต้องยอมรับก่อนติดตั้ง \(title)")
-                .foregroundStyle(.secondary)
+            InstallerHeader(symbol: "doc.text", tint: .accentColor, title: "เงื่อนไขของ Google", subtitle: "ต้องยอมรับก่อนติดตั้ง \(title)")
             ScrollView {
                 Text(text)
                     .font(.system(.caption, design: .monospaced))
@@ -83,7 +128,7 @@ struct InstallerStatusView: View {
                     .padding(8)
             }
             .frame(height: 240)
-            .border(.separator)
+            .background(.black.opacity(0.18), in: RoundedRectangle(cornerRadius: 8))
             Toggle("อ่านแล้วและยอมรับเงื่อนไข", isOn: $hasAcceptedLicense)
             HStack {
                 Spacer()
@@ -97,13 +142,9 @@ struct InstallerStatusView: View {
 
     private var done: some View {
         VStack(spacing: 12) {
-            Image(nsImage: NSApplication.shared.applicationIconImage)
-                .resizable()
-                .frame(width: 64, height: 64)
-            Text("ติดตั้ง \(title) เสร็จแล้ว")
-                .font(.headline)
-            Text(installer.lastInstalledImageID == nil ? "ใช้งานได้เลย" : "เลือกเวอร์ชันนี้ตอนสร้างอุปกรณ์ได้เลย")
-                .foregroundStyle(.secondary)
+            InstallerHeader(
+                symbol: "checkmark.circle.fill", tint: .green, title: "ติดตั้ง \(title) เสร็จแล้ว",
+                subtitle: installer.lastInstalledImageID == nil ? "ใช้งานได้เลย" : "เลือกเวอร์ชันนี้ตอนสร้างอุปกรณ์ได้เลย")
             Button("ตกลง") { close() }
                 .keyboardShortcut(.defaultAction)
         }
@@ -111,14 +152,8 @@ struct InstallerStatusView: View {
 
     private func failed(_ message: String) -> some View {
         VStack(spacing: 12) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.largeTitle)
-                .foregroundStyle(.orange)
-            Text("ติดตั้ง \(title) ไม่สำเร็จ")
-                .font(.headline)
-            Text(message)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+            InstallerHeader(
+                symbol: "exclamationmark.triangle.fill", tint: .orange, title: "ติดตั้ง \(title) ไม่สำเร็จ", subtitle: message)
             HStack {
                 Button("ปิด") { close() }
                 Button("ลองใหม่") { installer.retry() }
@@ -159,24 +194,26 @@ struct SetupView: View {
         VStack(spacing: 0) {
             Form {
                 Section {
-                    Text(missing.isEmpty ? "เจอเครื่องมือของ Google ครบแล้ว" : "ยังไม่เจอเครื่องมือ \(missing.count) อย่างของ Google ให้ EmuViewer ติดตั้งให้ได้")
-                }
-                Section("โฟลเดอร์ Android SDK") {
-                    LabeledContent("ที่อยู่") {
-                        HStack {
-                            Text(abbreviated(folder))
-                                .truncationMode(.middle)
-                            Button("เลือก…", action: chooseFolder)
-                        }
-                    }
+                    InstallerHeader(
+                        symbol: "shippingbox", tint: .accentColor, title: "ตั้งค่าครั้งแรก",
+                        subtitle: missing.isEmpty ? "เจอเครื่องมือของ Google ครบแล้ว" : "EmuViewer ต้องใช้เครื่องมือของ Google \(missing.count) อย่าง")
+                        .padding(.vertical, 6)
                 }
                 Section("เครื่องมือ") {
                     ForEach(SDKTool.allCases) { tool in
-                        LabeledContent(tool.title, value: status(of: tool))
+                        toolRow(tool)
                     }
                     if let catalogProblem {
                         Text("ดูขนาดจาก Google ไม่ได้: \(catalogProblem)")
                             .foregroundStyle(.secondary)
+                    }
+                }
+                Section("ติดตั้งไว้ที่") {
+                    LabeledContent {
+                        Button("เลือก…", action: chooseFolder)
+                    } label: {
+                        Text(abbreviated(folder))
+                            .truncationMode(.middle)
                     }
                 }
             }
@@ -191,22 +228,31 @@ struct SetupView: View {
             }
             .padding()
         }
-        .frame(width: 480, height: 420)
+        .frame(width: 480, height: 540)
     }
 
     private var installTitle: String {
         let bytes = missing.compactMap { catalog?.size(of: $0) }.reduce(0, +)
-        return bytes > 0 ? "ติดตั้งที่ขาด (\(bytes.megabytesText))…" : "ติดตั้งที่ขาด…"
+        return bytes > 0 ? "ติดตั้งทั้งหมด (\(bytes.megabytesText))" : "ติดตั้งทั้งหมด"
     }
 
-    private func status(of tool: SDKTool) -> String {
-        guard !sdk.has(tool) else {
-            return "ติดตั้งแล้ว"
+    private func toolRow(_ tool: SDKTool) -> some View {
+        let isThere = sdk.has(tool)
+        return LabeledContent {
+            Text(isThere ? "ติดตั้งแล้ว" : sizeText(of: tool))
+                .foregroundStyle(.secondary)
+        } label: {
+            Label {
+                Text(tool.title)
+            } icon: {
+                Image(systemName: isThere ? "checkmark.circle.fill" : "exclamationmark.circle.fill")
+                    .foregroundStyle(isThere ? Color.green : Color.orange)
+            }
         }
-        guard let size = catalog?.size(of: tool) else {
-            return "ไม่เจอ"
-        }
-        return "ไม่เจอ (\(size.megabytesText))"
+    }
+
+    private func sizeText(of tool: SDKTool) -> String {
+        catalog?.size(of: tool)?.megabytesText ?? "ไม่เจอ"
     }
 
     private func abbreviated(_ url: URL) -> String {
@@ -271,20 +317,31 @@ struct InstallAndroidView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .padding()
+            .padding([.horizontal, .top])
+            .padding(.bottom, 8)
             .onChange(of: withGooglePlay) { selectedID = nil }
             content
             Divider()
             HStack {
+                Text(withGooglePlay ? "" : "ไม่มี Google Play ใช้ได้กับเครื่องพิมพ์และ Arduino จำลอง")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Spacer()
                 Button("ยกเลิก") { dismiss() }
-                Button("ติดตั้ง…", action: installSelected)
+                Button(installButtonTitle, action: installSelected)
                     .keyboardShortcut(.defaultAction)
                     .disabled(selectedChoice == nil || isInstalled(selectedChoice))
             }
             .padding()
         }
-        .frame(width: 460, height: 460)
+        .frame(width: 480, height: 480)
+    }
+
+    private var installButtonTitle: String {
+        guard let selectedChoice, !isInstalled(selectedChoice) else {
+            return "ติดตั้ง…"
+        }
+        return "ติดตั้ง \(selectedChoice.name) (\(selectedChoice.sizeBytes.megabytesText))…"
     }
 
     @ViewBuilder
@@ -308,8 +365,13 @@ struct InstallAndroidView: View {
                         Text("API \(choice.api)").font(.subheadline).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Text(isInstalled(choice) ? "ติดตั้งแล้ว" : choice.sizeBytes.megabytesText)
-                        .foregroundStyle(.secondary)
+                    if isInstalled(choice) {
+                        Label("ติดตั้งแล้ว", systemImage: "checkmark.circle.fill")
+                            .foregroundStyle(.green)
+                    } else {
+                        Text(choice.sizeBytes.megabytesText)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 .padding(.vertical, 2)
             }
