@@ -59,37 +59,58 @@ struct ViewerView: View {
     @ViewBuilder
     private var apkOverlay: some View {
         if case .installing(let file, let number, let total) = apk.state {
-            apkCard {
-                ProgressView()
-                Text("กำลังติดตั้ง \(file)").fontWeight(.semibold)
-                if total > 1 {
-                    Text("ไฟล์ที่ \(number) จาก \(total)").font(.caption).foregroundStyle(.secondary)
+            bottomStatus {
+                ProgressView().controlSize(.small)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("กำลังติดตั้ง \(file)").fontWeight(.semibold)
+                    if total > 1 {
+                        Text("ไฟล์ที่ \(number) จาก \(total)").font(.caption).foregroundStyle(.secondary)
+                    }
                 }
             }
         } else if case .done(let file) = apk.state {
-            apkCard {
-                Image(systemName: "checkmark.circle.fill").font(.largeTitle).foregroundStyle(.green)
-                Text("ติดตั้ง \(file) แล้ว").fontWeight(.semibold)
-                Text("เปิดได้จากรายการแอปในเครื่อง").font(.caption).foregroundStyle(.secondary)
+            bottomStatus {
+                Image(systemName: "checkmark.circle.fill").font(.title2).foregroundStyle(.green)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("ติดตั้ง \(file) แล้ว").fontWeight(.semibold)
+                    Text("เปิดได้จากรายการแอปในเครื่อง").font(.caption).foregroundStyle(.secondary)
+                }
             }
             .task {
                 try? await Task.sleep(nanoseconds: 3_000_000_000)
                 apk.dismiss()
             }
         } else if isDropTargeted, isViewing {
-            apkCard {
+            dropTarget
+        }
+    }
+
+    /// The screen goes dark with a blue edge, and a card in the middle says to let go.
+    private var dropTarget: some View {
+        ZStack {
+            Color.black.opacity(0.45)
+            Rectangle().strokeBorder(Color.accentColor, lineWidth: 3)
+            VStack(spacing: 8) {
                 Image(systemName: "arrow.down.to.line").font(.largeTitle).foregroundStyle(.tint)
                 Text("ปล่อยเพื่อติดตั้ง").fontWeight(.semibold)
                 Text("ไฟล์ .apk").font(.caption).foregroundStyle(.secondary)
             }
-            .allowsHitTesting(false) // The drop must reach the screen below.
-        }
-    }
-
-    private func apkCard<Body: View>(@ViewBuilder _ body: () -> Body) -> some View {
-        VStack(spacing: 8, content: body)
             .padding(24)
             .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+        }
+        .allowsHitTesting(false) // The drop must reach the screen below.
+    }
+
+    /// A card along the bottom of the screen, as in the design.
+    private func bottomStatus<Body: View>(@ViewBuilder _ body: () -> Body) -> some View {
+        VStack {
+            Spacer()
+            HStack(spacing: 12, content: body)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(14)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 12))
+                .padding(16)
+        }
     }
 
     private var failure: (file: String, reason: String, code: String?)? {
