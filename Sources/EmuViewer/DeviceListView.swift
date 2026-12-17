@@ -149,13 +149,15 @@ struct DeviceListView: View {
                     .font(.subheadline)
                     .foregroundStyle(row.isRunning ? .primary : .secondary)
             }
-            .padding(.vertical, 8)
-            .padding(.horizontal, 6)
-            .listRowSeparator(.hidden)
-            .listRowBackground(card(isSelected: row.id == selectedID))
+            .padding(.vertical, 6)
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        // One rounded card for all rows, inset from the window edge, as in the design.
+        .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.08)))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
+        .padding(16)
         .contextMenu(forSelectionType: VirtualDevice.ID.self) { ids in
             rowMenu(for: ids.first)
         } primaryAction: { _ in
@@ -208,16 +210,9 @@ struct DeviceListView: View {
                         .foregroundStyle(.green)
                 }
             }
-            .frame(width: 28, height: 46)
+            .frame(width: 24, height: 40)
     }
 
-    /// Each row is its own rounded card, blue-tinted when chosen.
-    private func card(isSelected: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 10)
-            .fill(isSelected ? Color.accentColor.opacity(0.35) : Color.primary.opacity(0.06))
-            .padding(.vertical, 2)
-            .padding(.horizontal, 4)
-    }
 
     @ToolbarContentBuilder
     private var toolbarButtons: some ToolbarContent {
