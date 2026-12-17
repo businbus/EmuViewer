@@ -25,6 +25,11 @@ struct DeviceRow: Identifiable {
         return [size, "\(details.densityDPI) dpi", "RAM \(details.ramGB) GB"]
     }
 
+    /// The name often says the version already, as in "Huawei AGS6 (Android 10)". Then it is not said twice.
+    var showsAndroidName: Bool {
+        !androidName.isEmpty && !device.displayName.localizedCaseInsensitiveContains("Android")
+    }
+
     var androidName: String {
         guard let details else {
             return ""
@@ -119,15 +124,14 @@ struct DeviceListView: View {
     private var list: some View {
         List(rows, selection: $selectedID) { row in
             HStack(spacing: 12) {
-                Image(systemName: row.isRunning ? "iphone.gen3.radiowaves.left.and.right" : "iphone.gen3")
-                    .font(.title2)
-                    .foregroundStyle(row.isRunning ? Color.green : Color.secondary)
-                    .frame(width: 28)
+                phoneIcon(isRunning: row.isRunning)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(row.device.displayName)
                         .fontWeight(.semibold)
-                    Text(verbatim: row.androidName)
-                        .font(.subheadline)
+                    if row.showsAndroidName {
+                        Text(verbatim: row.androidName)
+                            .font(.subheadline)
+                    }
                     HStack(spacing: 6) {
                         ForEach(row.chips, id: \.self) { chip in
                             Text(verbatim: chip)
@@ -145,8 +149,13 @@ struct DeviceListView: View {
                     .font(.subheadline)
                     .foregroundStyle(row.isRunning ? .primary : .secondary)
             }
-            .padding(.vertical, 6)
+            .padding(.vertical, 8)
+            .padding(.horizontal, 6)
+            .listRowSeparator(.hidden)
+            .listRowBackground(card(isSelected: row.id == selectedID))
         }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
         .contextMenu(forSelectionType: VirtualDevice.ID.self) { ids in
             rowMenu(for: ids.first)
         } primaryAction: { _ in
@@ -183,7 +192,31 @@ struct DeviceListView: View {
         Circle()
             .fill(isRunning ? Color.green : Color.clear)
             .overlay(Circle().stroke(isRunning ? Color.green : Color.secondary, lineWidth: 1.5))
-            .frame(width: 8, height: 8)
+            .shadow(color: isRunning ? .green.opacity(0.7) : .clear, radius: 4)
+            .frame(width: 9, height: 9)
+    }
+
+    /// A small phone: dark body, grey edge, green edge while the emulator is running.
+    private func phoneIcon(isRunning: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 7)
+            .fill(Color.black.opacity(0.45))
+            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(isRunning ? Color.green : Color.secondary, lineWidth: 1.5))
+            .overlay {
+                if isRunning {
+                    Image(systemName: "play.fill")
+                        .font(.caption2)
+                        .foregroundStyle(.green)
+                }
+            }
+            .frame(width: 28, height: 46)
+    }
+
+    /// Each row is its own rounded card, blue-tinted when chosen.
+    private func card(isSelected: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 10)
+            .fill(isSelected ? Color.accentColor.opacity(0.35) : Color.primary.opacity(0.06))
+            .padding(.vertical, 2)
+            .padding(.horizontal, 4)
     }
 
     @ToolbarContentBuilder
