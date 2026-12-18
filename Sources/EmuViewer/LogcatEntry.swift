@@ -64,6 +64,15 @@ struct LogcatEntry: Identifiable, Equatable {
     }
 }
 
+/// An entry as the list shows it. A tag that is the same as the line above is left out, as in Android Studio,
+/// so the eye finds where a tag changes. Which line is above depends on the filter, so this is not part of the entry.
+struct LogcatLine: Identifiable, Equatable {
+    let entry: LogcatEntry
+    let repeatsTag: Bool
+
+    var id: LogcatEntry.ID { entry.id }
+}
+
 /// Turns the lines of `adb logcat -v threadtime` into entries.
 ///
 /// A message with several lines (a stack trace) comes as several lines, and only the first has the time and the tag.

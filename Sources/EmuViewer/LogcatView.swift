@@ -14,18 +14,41 @@ struct LogcatView: View {
         static let gap: CGFloat = 12
         /// Where the rows start inside the list. The header uses it to line up with them.
         static let rowStart: CGFloat = 23
-        /// How many characters each column holds. The width follows the font size.
-        static let dateCharacters = 5 // "12-18"
-        static let timeCharacters = 12 // "21:26:11.748"
-        static let idCharacters = 5
-        static let tagCharacters = 20
+    }
+
+    /// The width of each column for one font size. The font is monospaced, so a column of N characters is N times the
+    /// width of one character. It is measured once for each redraw, not once for each cell.
+    private struct ColumnWidths {
+        let date: CGFloat // "12-18"
+        let time: CGFloat // "21:26:11.748"
+        let id: CGFloat
+        let tag: CGFloat
+        let level: CGFloat
+
+        init(fontSize: Double) {
+            let font = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
+            let oneCharacter = ("0" as NSString).size(withAttributes: [.font: font]).width
+            func width(_ characters: Int) -> CGFloat {
+                (CGFloat(characters) * oneCharacter).rounded(.up) + 2
+            }
+            date = width(5)
+            time = width(12)
+            id = width(5)
+            tag = width(20)
+            level = width(2)
+        }
     }
 
     let request: LogcatRequest
     @State private var session = LogcatSession()
     @State private var selection = Set<LogcatEntry.ID>()
     @State private var followsNewLines = true
-    @State private var wrapsLines = true
+    /// Off at first: wrapped lines have different heights, and measuring them again for each new batch made the list
+    /// stall for up to a second. The whole message is in the pane below the list.
+    @AppStorage("logcatWrapsLines") private var wrapsLines = false
+    /// Whether the list shows its last line. Kept up to date while the user scrolls.
+    @State private var isAtBottom = true
+    @State private var userIsScrolling = false
     private static let normalFont = 12.0
     private static let smallestFont = 9.0
     private static let largestFont = 28.0
@@ -116,24 +139,25 @@ struct LogcatView: View {
     // MARK: Lines
 
     private var columnHeader: some View {
-        HStack(spacing: Column.gap) {
+        let widths = ColumnWidths(fontSize: fontSize)
+        return HStack(spacing: Column.gap) {
             if showsDate {
-                Text("วันที่").frame(width: width(Column.dateCharacters), alignment: .leading)
+                Text("วันที่").frame(width: widths.date, alignment: .leading)
             }
             if showsTime {
-                Text("เวลา").frame(width: width(Column.timeCharacters), alignment: .leading)
+                Text("เวลา").frame(width: widths.time, alignment: .leading)
             }
             if showsPID {
-                Text("PID").frame(width: width(Column.idCharacters), alignment: .leading)
+                Text("PID").frame(width: widths.id, alignment: .leading)
             }
             if showsTID {
-                Text("TID").frame(width: width(Column.idCharacters), alignment: .leading)
+                Text("TID").frame(width: widths.id, alignment: .leading)
             }
             if showsTag {
-                Text("Tag").frame(width: width(Column.tagCharacters), alignment: .leading)
+                Text("Tag").frame(width: widths.tag, alignment: .leading)
             }
             if showsLevel {
-                Text("Lv").frame(width: levelWidth, alignment: .leading)
+                Text("Lv").frame(width: widths.level, alignment: .leading)
             }
             Text("Message").frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -149,16 +173,25 @@ struct LogcatView: View {
         if session.visible.isEmpty {
             emptyState
         } else {
+            let widths = ColumnWidths(fontSize: fontSize)
             ScrollViewReader { proxy in
-                List(rows, selection: $selection) { line in
-                    row(line.entry, repeatsTag: !line.showsTag)
+                List(session.visible, selection: $selection) { line in
+                    row(line, widths: widths)
                         .listRowInsets(EdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6))
                 }
                 .listStyle(.inset(alternatesRowBackgrounds: false))
                 .environment(\.defaultMinListRowHeight, 20)
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    geometry.contentOffset.y + geometry.containerSize.height >= geometry.contentSize.height - 30
+                } action: { _, atBottom in
+                    isAtBottom = atBottom
+                }
+                .onScrollPhaseChange { _, phase in
+                    followUserScrolling(phase)
+                }
                 .onChange(of: session.visible.last?.id) { _, lastID in
-                    guard followsNewLines, let lastID else {
-                        return // Intentional no-op: the user turned following off, or the list is empty.
+                    guard followsNewLines, !userIsScrolling, let lastID else {
+                        return // Intentional no-op: following is off, the user is scrolling, or the list is empty.
                     }
                     proxy.scrollTo(lastID, anchor: .bottom)
                 }
@@ -166,27 +199,48 @@ struct LogcatView: View {
         }
     }
 
+    /// Scrolling by hand turns following off, so the list stops jumping away from what the user reads.
+    /// Scrolling back down to the last line turns it on again, as in Android Studio.
+    private func followUserScrolling(_ phase: ScrollPhase) {
+        switch phase {
+        case .tracking, .interacting, .decelerating:
+            userIsScrolling = true
+            followsNewLines = false
+        case .idle:
+            guard userIsScrolling else {
+                return // Intentional no-op: the list moved because a new line came, not because of the user.
+            }
+            userIsScrolling = false
+            followsNewLines = isAtBottom
+        case .animating:
+            break // The list scrolls by itself, for example to the new last line.
+        @unknown default:
+            break
+        }
+    }
+
     /// Time and PID are quiet, the tag and the message are normal text, and the color is on the level letter.
     /// Warn, Error and Assert also color the message, so a problem stands out in a long list.
-    private func row(_ entry: LogcatEntry, repeatsTag: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: Column.gap) {
+    private func row(_ line: LogcatLine, widths: ColumnWidths) -> some View {
+        let entry = line.entry
+        return HStack(alignment: .firstTextBaseline, spacing: Column.gap) {
             if showsDate {
-                cell(entry.date, characters: Column.dateCharacters).foregroundStyle(.secondary)
+                cell(entry.date, width: widths.date).foregroundStyle(.secondary)
             }
             if showsTime {
-                cell(entry.time, characters: Column.timeCharacters).foregroundStyle(.secondary)
+                cell(entry.time, width: widths.time).foregroundStyle(.secondary)
             }
             if showsPID {
-                cell(entry.pid == 0 ? "" : String(entry.pid), characters: Column.idCharacters).foregroundStyle(.secondary)
+                cell(entry.pid == 0 ? "" : String(entry.pid), width: widths.id).foregroundStyle(.secondary)
             }
             if showsTID {
-                cell(entry.tid == 0 ? "" : String(entry.tid), characters: Column.idCharacters).foregroundStyle(.secondary)
+                cell(entry.tid == 0 ? "" : String(entry.tid), width: widths.id).foregroundStyle(.secondary)
             }
             if showsTag {
-                cell(repeatsTag ? "" : entry.tag, characters: Column.tagCharacters)
+                cell(line.repeatsTag ? "" : entry.tag, width: widths.tag)
             }
             if showsLevel {
-                levelBadge(entry.level)
+                levelBadge(entry.level, width: widths.level)
             }
             Text(entry.message)
                 .foregroundStyle(messageColor(of: entry.level))
@@ -196,47 +250,22 @@ struct LogcatView: View {
         .font(.system(size: fontSize, design: .monospaced))
         .lineSpacing(lineGap)
         .padding(.vertical, 3)
-        .help(entry.message)
     }
 
     /// A column of one line. A tag longer than the column ends in "…".
-    private func cell(_ text: String, characters: Int) -> some View {
+    private func cell(_ text: String, width: CGFloat) -> some View {
         Text(text)
             .lineLimit(1)
             .truncationMode(.tail)
-            .frame(width: width(characters), alignment: .leading)
-    }
-
-    /// The font is monospaced, so a column of N characters is N times the width of one character, measured on the real font.
-    private func width(_ characters: Int) -> CGFloat {
-        let font = NSFont.monospacedSystemFont(ofSize: fontSize, weight: .regular)
-        let oneCharacter = ("0" as NSString).size(withAttributes: [.font: font]).width
-        return (CGFloat(characters) * oneCharacter).rounded(.up) + 2
-    }
-
-    private var levelWidth: CGFloat { width(2) }
-
-    /// A tag that is the same as the line above is left out, as in Android Studio, so the eye finds where a tag changes.
-    private struct Line: Identifiable {
-        let entry: LogcatEntry
-        let showsTag: Bool
-        var id: LogcatEntry.ID { entry.id }
-    }
-
-    private var rows: [Line] {
-        var previousTag: String?
-        return session.visible.map { entry in
-            defer { previousTag = entry.tag }
-            return Line(entry: entry, showsTag: entry.tag != previousTag)
-        }
+            .frame(width: width, alignment: .leading)
     }
 
     /// The level as a solid colored block, as in Android Studio, so the level is the first thing the eye finds.
-    private func levelBadge(_ level: LogcatLevel) -> some View {
+    private func levelBadge(_ level: LogcatLevel, width: CGFloat) -> some View {
         Text(level.letter)
             .fontWeight(.bold)
             .foregroundStyle(.white)
-            .frame(width: levelWidth)
+            .frame(width: width)
             .background(level == .verbose ? Color.gray : color(of: level), in: RoundedRectangle(cornerRadius: 3))
     }
 
@@ -294,7 +323,7 @@ struct LogcatView: View {
     /// The whole message of the one line that is chosen. JSON in it is laid out with every value shown.
     @ViewBuilder
     private var detail: some View {
-        if selection.count == 1, let entry = session.visible.first(where: { selection.contains($0.id) }) {
+        if selection.count == 1, let entry = session.visible.last(where: { selection.contains($0.id) })?.entry {
             ScrollView(.vertical) {
                 Text(LogcatJSON.pretty(entry.message) ?? entry.message)
                     .font(.system(size: fontSize, design: .monospaced))
@@ -360,7 +389,7 @@ struct LogcatView: View {
     }
 
     private func copySelected() {
-        let chosen = session.visible.filter { selection.contains($0.id) }
+        let chosen = session.visible.filter { selection.contains($0.id) }.map(\.entry)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(session.text(of: chosen), forType: .string)
     }
@@ -374,7 +403,7 @@ struct LogcatView: View {
             return // Intentional no-op: the user cancelled.
         }
         do {
-            try session.text(of: session.visible).write(to: url, atomically: true, encoding: .utf8)
+            try session.text(of: session.visible.map(\.entry)).write(to: url, atomically: true, encoding: .utf8)
         } catch {
             let alert = NSAlert()
             alert.messageText = "บันทึก file ไม่ได้"

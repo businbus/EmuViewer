@@ -72,11 +72,12 @@ final class LogcatSession {
 
     static let maxEntries = 50_000
     /// Waiting uses `Task.sleep(nanoseconds:)` for the same reason as in EmulatorProcess.
-    private static let flushInterval: UInt64 = 100_000_000
+    /// New lines are taken four times a second. More often redraws a long list for little gain and makes it stutter.
+    private static let flushInterval: UInt64 = 250_000_000
     private static let pollInterval: UInt64 = 2_000_000_000
 
     private(set) var state: State = .waitingForDevice
-    private(set) var visible: [LogcatEntry] = []
+    private(set) var visible: [LogcatLine] = []
     private(set) var totalCount = 0
     private(set) var filterProblem: String?
     private(set) var packages: [String] = []
@@ -212,7 +213,7 @@ final class LogcatSession {
         }
         entries.append(contentsOf: added)
         totalCount = entries.count
-        visible.append(contentsOf: added.filter(matcher.matches))
+        appendVisible(added.filter(matcher.matches))
         dropOldestIfTooMany()
     }
 
@@ -226,6 +227,19 @@ final class LogcatSession {
         let oldestKept = entries[0].id
         let staleCount = visible.prefix { $0.id < oldestKept }.count
         visible.removeFirst(staleCount)
+        if let first = visible.first, first.repeatsTag {
+            visible[0] = LogcatLine(entry: first.entry, repeatsTag: false) // Nothing is above it any more.
+        }
+    }
+
+    /// Adds lines to the end of the list, working out once for each line whether its tag repeats the one above.
+    private func appendVisible(_ entries: [LogcatEntry]) {
+        var previousTag = visible.last?.entry.tag
+        visible.reserveCapacity(visible.count + entries.count)
+        for entry in entries {
+            visible.append(LogcatLine(entry: entry, repeatsTag: entry.tag == previousTag))
+            previousTag = entry.tag
+        }
     }
 
     // MARK: Filter
@@ -238,7 +252,8 @@ final class LogcatSession {
             matcher = .everything // The old text would hide everything while the user is still typing the regex.
             filterProblem = error.localizedDescription
         }
-        visible = entries.filter(matcher.matches)
+        visible = []
+        appendVisible(entries.filter(matcher.matches))
     }
 
     // MARK: Apps

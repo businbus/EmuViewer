@@ -172,12 +172,13 @@ import Testing
         #expect(session.packages == ["com.a", "com.b"])
 
         session.filter.minLevel = .warn
-        #expect(session.visible.map(\.tag) == ["Other", "ShopApp"])
+        #expect(session.visible.map(\.entry.tag) == ["Other", "ShopApp"])
 
         session.filter.minLevel = .verbose
         session.selectedPackage = "com.a"
         await waitUntil { session.filter.pids == [100] }
-        #expect(session.visible.map(\.message) == ["hello", "careful"])
+        #expect(session.visible.map(\.entry.message) == ["hello", "careful"])
+        #expect(session.visible.map(\.repeatsTag) == [false, true]) // Same tag as the line above.
 
         session.clear()
         #expect(session.visible.isEmpty)
