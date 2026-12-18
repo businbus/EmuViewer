@@ -192,3 +192,28 @@ import Testing
         session.stop()
     }
 }
+
+@Suite struct LogcatJSONTests {
+    @Test func laysOutJSONAndKeepsTheTextBeforeIt() throws {
+        let text = try #require(LogcatJSON.pretty(#": {"status":1,"data":{"id":"a/b"}}"#))
+        #expect(text.hasPrefix("{\n")) // A bare ":" in front is left out.
+        #expect(text.contains("\"id\" : \"a/b\""))
+    }
+
+    @Test func keepsWordsInFrontOfTheJSON() throws {
+        let text = try #require(LogcatJSON.pretty(#"Socket sent: {"lang":"en"}"#))
+        #expect(text.hasPrefix("Socket sent:\n{\n"))
+    }
+
+    @Test func aMessageWithoutJSONGivesNil() {
+        #expect(LogcatJSON.pretty("Legacy socket state: CONNECTED") == nil)
+    }
+
+    @Test func aCutOffJSONGivesNil() {
+        #expect(LogcatJSON.pretty(#"{"facility_id":"27526ac9-9c70-451d-89d6-"#) == nil)
+    }
+
+    @Test func bracketsInPlainTextGiveNil() {
+        #expect(LogcatJSON.pretty("took [12 ms] for {job}") == nil)
+    }
+}

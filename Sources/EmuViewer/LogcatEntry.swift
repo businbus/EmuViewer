@@ -115,3 +115,35 @@ struct LogcatParser {
             level: previous.level, tag: previous.tag, message: line)
     }
 }
+
+/// Finds the JSON inside a log message and makes it readable.
+enum LogcatJSON {
+    struct Found {
+        let prefix: String // The text before the JSON, such as ":" or "Socket sent:". Empty when there is none.
+        let object: Any
+    }
+
+    /// Nil when the message has no JSON in it. A JSON that logcat cut off cannot be read, so it gives nil too.
+    static func find(in message: String) -> Found? {
+        guard let start = message.firstIndex(where: { $0 == "{" || $0 == "[" }),
+            let end = message.lastIndex(where: { $0 == "}" || $0 == "]" }), start < end,
+            let object = try? JSONSerialization.jsonObject(with: Data(message[start...end].utf8))
+        else {
+            return nil
+        }
+        return Found(prefix: message[..<start].trimmingCharacters(in: .whitespaces), object: object)
+    }
+
+    /// The message with its JSON laid out on several lines, or nil when the message has no JSON in it.
+    static func pretty(_ message: String) -> String? {
+        guard let found = find(in: message),
+            let data = try? JSONSerialization.data(withJSONObject: found.object, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]),
+            let text = String(data: data, encoding: .utf8)
+        else {
+            return nil
+        }
+        // Text such as "Socket sent:" stays on top. A bare ":" says nothing, so it is left out.
+        let prefixSaysSomething = found.prefix.contains { $0.isLetter || $0.isNumber }
+        return prefixSaysSomething ? "\(found.prefix)\n\(text)" : text
+    }
+}
