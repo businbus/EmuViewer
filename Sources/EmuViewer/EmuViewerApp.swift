@@ -32,6 +32,14 @@ struct EmuViewerApp: App {
             CommandGroup(replacing: .newItem) {} // Windows are opened from the list or the menu only.
         }
 
+        WindowGroup("Logcat", id: "logcat", for: LogcatRequest.self) { $request in
+            if let request {
+                LogcatView(request: request)
+            }
+        }
+        .defaultSize(width: 1000, height: 620)
+        .restorationBehavior(.disabled)
+
         MenuBarExtra {
             MenuBarContent(fleet: appDelegate.fleet, installer: appDelegate.installer, navigator: appDelegate.navigator)
         } label: {

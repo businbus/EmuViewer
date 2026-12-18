@@ -6,6 +6,7 @@ struct ViewerView: View {
     private static let desktopShare = 0.88
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openWindow) private var openWindow
     let session: EmulatorSession
     let sessions: EmulatorSessions
     @State private var apk = ApkInstaller()
@@ -25,7 +26,14 @@ struct ViewerView: View {
             controls
         }
         .navigationTitle(device.displayName)
-        .toolbar { ToolbarItem(placement: .automatic) { framesPerSecond } }
+        .toolbar {
+            ToolbarItem(placement: .automatic) { framesPerSecond }
+            ToolbarItem(placement: .automatic) {
+                Button("Logcat", systemImage: "text.alignleft") {
+                    openWindow(value: LogcatRequest(deviceID: device.id, title: device.displayName))
+                }
+            }
+        }
         .task {
             session.start()
             await SmoothnessTest.runIfRequested(on: session)

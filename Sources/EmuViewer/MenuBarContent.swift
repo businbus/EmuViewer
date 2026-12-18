@@ -61,6 +61,8 @@ struct MenuBarContent: View {
             Divider()
             Button("ดูหน้าจอ") { showScreen(of: device.device) }
                 .disabled(!device.canBeControlled || device.isStarting)
+            Button("ดู Logcat") { showLogcat(of: device.device) }
+                .disabled(device.running?.adbSerial == nil)
             Button("ปิดเครื่อง") { Task { await fleet.stop(device.device) } }
                 .disabled(!device.canBeControlled)
         }
@@ -88,6 +90,10 @@ struct MenuBarContent: View {
 
     private func showScreen(of device: VirtualDevice) {
         bringToFront { openWindow(value: device) }
+    }
+
+    private func showLogcat(of device: VirtualDevice) {
+        bringToFront { openWindow(value: LogcatRequest(deviceID: device.id, title: device.displayName)) }
     }
 
     private func openWithWindow(_ device: VirtualDevice) {
