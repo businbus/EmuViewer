@@ -53,7 +53,8 @@ fun MenuScope.TrayMenu(fleet: Fleet, commands: AppCommands) {
     Item("ติดตั้ง Android…", enabled = false, onClick = {})
     CheckboxItem("เปิดพร้อมเครื่อง", checked = false, enabled = false, onCheckedChange = {})
     Separator()
-    Item("ออกจาก EmuViewer", onClick = commands.quit, shortcut = KeyShortcut(Key.Q, meta = true))
+    // No Cmd+Q here: AWT's tray menu throws on any shortcut. The Mac's own app menu already has Quit with Cmd+Q.
+    Item("ออกจาก EmuViewer", onClick = commands.quit)
 }
 
 /** The menus at the top of the Mac screen while one of the app's windows is in front. */
