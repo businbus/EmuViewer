@@ -5,8 +5,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import org.jetbrains.skia.ColorAlphaType
 import org.jetbrains.skia.ColorType
+import org.jetbrains.skia.Data
 import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
+import org.jetbrains.skia.impl.BufferUtil
 import java.nio.ByteBuffer
 
 /** One picture from the emulator, ready to draw. */
@@ -28,14 +30,16 @@ class ScreenFrames(val width: Int, val height: Int, private val log: FrameLog) {
 
     val pictureSize: Int get() = rowBytes * height
 
-    /** Copies the picture before returning, so the emulator can write the next one. */
+    /**
+     * Copies the picture before returning, so the emulator can write the next one. The copy goes straight into
+     * Skia's own memory, outside the Java heap: with a new 4 MB Java array for every frame, the picture
+     * once stopped for 180 ms, most likely while the garbage collector cleaned up.
+     */
     @Synchronized
     fun receive(pixels: ByteBuffer) {
         val receivedAt = FrameLog.now()
         log.frameReceived(receivedAt)
-        val bytes = ByteArray(pictureSize)
-        pixels.get(0, bytes)
-        val image = Image.makeRaster(info, bytes, rowBytes)
+        val image = copyIntoSkia(pixels)
         receivedCount += 1
         latest = ScreenPicture(image, receivedCount, receivedAt)
         retireOldPictures(image)
@@ -48,6 +52,16 @@ class ScreenFrames(val width: Int, val height: Int, private val log: FrameLog) {
         }
         lastDrawnNumber = picture.number
         log.frameShown(FrameLog.now(), picture.receivedAt)
+    }
+
+    /** The image keeps the memory it is made from, so the memory lives exactly as long as the image. */
+    private fun copyIntoSkia(pixels: ByteBuffer): Image {
+        val memory = Data.makeUninitialized(pictureSize)
+        val writable = BufferUtil.getByteBufferFromPointer(memory.writableData(), pictureSize)
+        writable.put(0, pixels, 0, pictureSize)
+        val image = Image.makeRaster(info, memory, rowBytes)
+        memory.close() // Only lets go of this handle: the image still holds the memory.
+        return image
     }
 
     /** Frees pictures that are long gone from the screen. A few are kept, because the window may still be drawing one. */
