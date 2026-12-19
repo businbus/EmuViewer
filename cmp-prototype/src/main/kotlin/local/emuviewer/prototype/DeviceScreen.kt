@@ -37,7 +37,7 @@ import org.jetbrains.skia.SamplingMode
 /** What the window shows: the device screen once pictures arrive, a spinner before, a message if it ended. */
 @Composable
 fun DeviceWindowContent(frames: ScreenFrames, input: DeviceInput?, problem: String?) {
-    MaterialTheme {
+    AppTheme {
         Surface(modifier = Modifier.fillMaxSize()) {
             Box(contentAlignment = Alignment.Center) {
                 when {

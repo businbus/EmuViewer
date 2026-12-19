@@ -17,6 +17,7 @@ kotlin {
 dependencies {
     implementation(compose.desktop.currentOs)
     implementation("org.jetbrains.compose.material3:material3:1.13.0")
+    implementation("org.jetbrains.compose.material:material-icons-core:1.7.3")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0")
 
     implementation("io.grpc:grpc-netty-shaded:$grpcVersion")
@@ -45,9 +46,12 @@ compose.desktop {
         // Run and package with the same JDK 21 that compiles the code, not whatever JAVA_HOME points to.
         javaHome = javaToolchains.launcherFor { languageVersion = JavaLanguageVersion.of(21) }
             .get().metadata.installationPath.asFile.absolutePath
+        // The name in the Mac menu bar and the Dock when started with `gradlew run`; the packaged app uses packageName.
+        jvmArgs += listOf("-Xdock:name=EmuViewer CMP", "-Dapple.awt.application.name=EmuViewer CMP")
         nativeDistributions {
             packageName = "EmuViewer CMP Prototype"
             packageVersion = "1.0.0"
+            modules("jdk.unsupported") // gRPC's Netty falls back to slower buffers without it.
             macOS {
                 bundleID = "local.emuviewer.cmpprototype" // Kept apart from the real app.
             }

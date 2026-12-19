@@ -15,6 +15,9 @@ class LaunchOptions(arguments: Array<String>) {
     /** Saves one picture of the window to this PNG file and quits, without opening a window. */
     val snapshotPath: String? get() = values["snapshot"]
 
+    /** `-snapshot-list /tmp/list` saves the device list as /tmp/list-light.png and /tmp/list-dark.png, then quits. */
+    val listSnapshotPrefix: String? get() = values["snapshot-list"]
+
     /** `-tap 272,856`: with -snapshot, touches this device pixel first, to check that touches arrive. */
     val tap: Pair<Int, Int>? get() {
         val parts = values["tap"]?.split(",")?.mapNotNull { it.trim().toIntOrNull() }
