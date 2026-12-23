@@ -17,8 +17,8 @@ fi
 "${ADB[@]}" root >/dev/null
 "${ADB[@]}" wait-for-device
 [[ "$("${ADB[@]}" shell id -u | tr -d '\r')" == 0 ]] || { echo "This emulator cannot be rooted. Use a non-Play-Store image." >&2; exit 1; }
-"${ADB[@]}" push build/fake_printer guest-setup.sh /data/local/tmp/ >/dev/null
-"${ADB[@]}" shell sh /data/local/tmp/guest-setup.sh
+"${ADB[@]}" push build/fake_printer ../usb-setup.sh /data/local/tmp/ >/dev/null
+"${ADB[@]}" shell sh /data/local/tmp/usb-setup.sh printer
 for attempt in {1..90}; do
     [[ "$("${ADB[@]}" shell getprop sys.boot_completed | tr -d '\r')" == 1 ]] && break
     sleep 1

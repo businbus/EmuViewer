@@ -22,8 +22,8 @@ fi
 mkdir -p "$APP/Contents/Resources/usb"
 for kind in arduino printer; do
     "$CLANG[1]" -Wall -Wextra -O2 -pthread -o "$APP/Contents/Resources/usb/fake_$kind" "tools/fake-$kind/fake_$kind.c"
-    cp "tools/fake-$kind/guest-setup.sh" "$APP/Contents/Resources/usb/$kind-setup.sh"
 done
+cp tools/usb-setup.sh "$APP/Contents/Resources/usb/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>

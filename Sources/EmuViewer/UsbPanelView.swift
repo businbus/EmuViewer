@@ -20,7 +20,6 @@ struct UsbPanelView: View {
             }
             .pickerStyle(.segmented)
             .labelsHidden()
-            .disabled(plug.isBusy)
 
             status
             switch plug.kind {
@@ -50,9 +49,14 @@ struct UsbPanelView: View {
                 }
                 .padding(4)
             }
+            if plug.devices.count > 1 {
+                Text("เสียบอยู่ทั้งสองอย่าง Android เห็นเป็นเครื่องเดียว (2341:0043) ที่มีทั้ง serial และ printer")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
             if case .failed(let message) = plug.state {
                 Text(message).font(.caption).foregroundStyle(.red).textSelection(.enabled)
-            } else if !plug.isBusy {
+            } else if plug.devices.isEmpty {
                 Text("การเสียบครั้งแรก บริการของ Android จะรีสตาร์ท และ app ที่เปิดอยู่จะถูกปิด")
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -77,23 +81,24 @@ struct UsbPanelView: View {
 
     @ViewBuilder
     private var plugButton: some View {
-        if plug.isBusy {
-            Button("ถอดสาย") { plug.unplug() }
+        if plug.isPlugged(plug.kind) {
+            Button("ถอดสาย") { plug.unplug(plug.kind, serial: serial()) }
         } else {
-            Button(plug.kind == .arduino ? "เสียบ Arduino" : "เสียบเครื่องพิมพ์") { plug.plug(serial: serial()) }
+            Button(plug.kind == .arduino ? "เสียบ Arduino" : "เสียบเครื่องพิมพ์") { plug.plug(plug.kind, serial: serial()) }
+                .disabled(plug.state == .plugging)
+                .help(plug.devices.isEmpty ? "" : "อุปกรณ์ที่เสียบอยู่จะหลุดแล้วต่อใหม่ app ต้องกดเชื่อมต่ออีกครั้ง")
         }
     }
 
     @ViewBuilder
     private var statusLabel: some View {
-        switch plug.state {
-        case .plugged:
-            Label("เสียบอยู่", systemImage: "circle.fill").foregroundStyle(.green)
-        case .plugging:
+        if !plug.isPlugged(plug.kind) {
+            Label("ไม่ได้เสียบ", systemImage: "circle").foregroundStyle(.secondary)
+        } else if plug.state == .plugging {
             ProgressView().controlSize(.small)
             Text("กำลังเสียบ…")
-        case .unplugged, .failed:
-            Label("ไม่ได้เสียบ", systemImage: "circle").foregroundStyle(.secondary)
+        } else {
+            Label("เสียบอยู่", systemImage: "circle.fill").foregroundStyle(.green)
         }
     }
 
@@ -128,7 +133,7 @@ struct UsbPanelView: View {
             Button("ส่ง", action: send)
                 .disabled(outgoing.isEmpty)
         }
-        .disabled(plug.state != .plugged)
+        .disabled(plug.state != .plugged || !plug.isPlugged(.arduino))
     }
 
     /// The rounded box that fills the rest of the panel, the same shape as the card above it.

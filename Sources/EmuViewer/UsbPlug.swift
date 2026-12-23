@@ -56,7 +56,7 @@ struct LineCollector {
     }
 }
 
-/// The pretend USB device of one emulator window.
+/// The pretend USB devices of one emulator window.
 @MainActor
 @Observable
 final class UsbPlug {
@@ -74,14 +74,17 @@ final class UsbPlug {
     private static let jobQuietTime: UInt64 = 1_000_000_000
     private static let lineQuietTime: UInt64 = 300_000_000
 
+    /// The one the panel shows. Both can be plugged in at once.
     var kind = UsbGadgetKind.arduino
     private(set) var state = State.unplugged
+    /// What is plugged in, or being plugged in.
+    private(set) var devices: Set<UsbGadgetKind> = []
     private(set) var baud: Int?
     private(set) var messages: [SerialMessage] = []
     private(set) var jobs: [PrintJob] = []
 
-    @ObservationIgnored private var program: Process?
-    @ObservationIgnored private var toDevice: FileHandle?
+    @ObservationIgnored private var programs: [UsbGadgetKind: Process] = [:]
+    @ObservationIgnored private var inputs: [UsbGadgetKind: FileHandle] = [:]
     @ObservationIgnored private var work: Task<Void, Never>?
     @ObservationIgnored private var lines = LineCollector()
     @ObservationIgnored private var printing = Data()
@@ -94,51 +97,95 @@ final class UsbPlug {
         self.files = files
     }
 
-    var isBusy: Bool {
-        state == .plugging || state == .plugged
+    func isPlugged(_ kind: UsbGadgetKind) -> Bool {
+        devices.contains(kind)
     }
 
+    /// Plugs in this device and keeps the others. Android then sees them all as new, so its apps connect again.
     /// - Parameter serial: The adb name of the emulator, such as `emulator-5554`. Nil while it is still starting.
-    func plug(serial: String?) {
-        guard !isBusy else {
+    func plug(_ kind: UsbGadgetKind, serial: String?) {
+        guard state != .plugging, !isPlugged(kind) else {
             return // Intentional no-op: the button is not there in these states.
         }
         guard let serial else {
             state = .failed("เครื่องยังเปิดไม่เสร็จ รอให้เห็นหน้าจอก่อน")
             return
         }
+        replug(devices.union([kind]), serial: serial)
+    }
+
+    func unplug(_ kind: UsbGadgetKind, serial: String?) {
+        let others = devices.subtracting([kind])
+        guard !others.isEmpty, let serial else {
+            unplugAll()
+            return
+        }
+        replug(others, serial: serial)
+    }
+
+    func unplugAll() {
+        work?.cancel()
+        work = nil
+        _ = stopPrograms()
+        devices = []
+        state = .unplugged
+    }
+
+    /// The device can only be changed while it is out, so everything leaves and comes back together.
+    private func replug(_ kinds: Set<UsbGadgetKind>, serial: String) {
+        let previous = work
+        previous?.cancel()
+        let leaving = stopPrograms()
+        devices = kinds
         state = .plugging
         baud = nil
         let adb = AndroidSDK.current.folder.appending(path: "platform-tools/adb")
         let setup = UsbGadgetSetup(adb: adb, serial: serial, files: files)
-        let kind = kind
+        let ordered = UsbGadgetKind.allCases.filter { kinds.contains($0) }
         work = Task {
             do {
-                try await setup.prepare(kind)
+                await previous?.value
+                try await waitForExit(leaving)
+                try await setup.prepare(ordered)
                 try Task.checkCancellation()
-                try start(setup, kind)
+                for kind in ordered {
+                    try start(setup, kind)
+                }
+                state = .plugged
             } catch is CancellationError {
-                return // Intentional no-op: unplugged while it was getting ready.
+                return // Intentional no-op: unplugged, or changed again, while it was getting ready.
             } catch {
+                _ = stopPrograms()
+                devices = []
                 state = .failed(error.localizedDescription)
             }
         }
     }
 
-    func unplug() {
-        work?.cancel()
-        work = nil
-        // End of input tells the program to leave, which unplugs the device.
-        try? toDevice?.close() // Already closed if the program has gone.
-        toDevice = nil
-        program = nil
+    /// End of input tells a program to leave, which unplugs its device. Returns the ones that are leaving.
+    private func stopPrograms() -> [Process] {
+        let leaving = Array(programs.values)
+        for input in inputs.values {
+            try? input.close() // Already closed if the program has gone.
+        }
+        programs = [:]
+        inputs = [:]
         finishPending()
-        state = .unplugged
+        return leaving
+    }
+
+    private func waitForExit(_ processes: [Process]) async throws {
+        for _ in 0..<100 where processes.contains(where: \.isRunning) {
+            try await Task.sleep(nanoseconds: 100_000_000)
+        }
+        for process in processes where process.isRunning {
+            process.terminate()
+        }
     }
 
     /// Sends a line from the pretend Arduino to the app.
     func send(_ text: String) {
-        guard state == .plugged, let toDevice, !text.isEmpty else {
+        guard state == .plugged, let toDevice = inputs[.arduino], !text.isEmpty else {
             return // Intentional no-op: the field is disabled when there is nobody to send to.
         }
         do {
@@ -180,9 +227,8 @@ final class UsbPlug {
             Task { @MainActor in self?.programEnded(ended) }
         }
         try process.run()
-        program = process
-        toDevice = input.fileHandleForWriting
-        state = .plugged
+        programs[kind] = process
+        inputs[kind] = input.fileHandleForWriting
     }
 
     private func read(_ pipe: Pipe, _ handle: @escaping @MainActor @Sendable (Data) -> Void) {
@@ -200,12 +246,11 @@ final class UsbPlug {
     }
 
     private func programEnded(_ ended: Process) {
-        guard ended === program else {
+        guard programs.values.contains(where: { $0 === ended }) else {
             return // Intentional no-op: it was unplugged here.
         }
-        program = nil
-        toDevice = nil
-        finishPending()
+        _ = stopPrograms()
+        devices = []
         state = .failed("อุปกรณ์จำลองหลุด เครื่องอาจปิดหรือรีบูตไปแล้ว เสียบใหม่ได้")
     }
 

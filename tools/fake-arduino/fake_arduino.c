@@ -4,6 +4,7 @@
  * device. What the app sends comes out on stdout, and stdin is sent to the app.
  */
 #include <endian.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <linux/usb/ch9.h>
 #include <linux/usb/functionfs.h>
@@ -107,7 +108,11 @@ static int plug_in(void) {
     }
     int udc = open_file(GADGET_UDC, O_WRONLY);
     if (write(udc, "dummy_udc.0", strlen("dummy_udc.0")) < 0) {
-        fail("plugging in");
+        /* A device with two functions plugs in only once both programs have described theirs. */
+        if (errno != ENODEV) {
+            fail("plugging in");
+        }
+        fprintf(stderr, "[arduino] waiting for the other function\n");
     }
     close(udc);
     return control;

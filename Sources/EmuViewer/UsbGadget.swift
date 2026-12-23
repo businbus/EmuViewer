@@ -1,6 +1,6 @@
 import Foundation
 
-/// The pretend USB devices that can be plugged into an emulator, one at a time.
+/// The pretend USB devices that can be plugged into an emulator. With both, Android sees one device that does both.
 enum UsbGadgetKind: String, CaseIterable, Identifiable, Sendable {
     case arduino
     case printer
@@ -25,11 +25,6 @@ enum UsbGadgetKind: String, CaseIterable, Identifiable, Sendable {
     var program: String {
         "fake_\(rawValue)"
     }
-
-    /// The script that gets the emulator ready for that program.
-    var setupScript: String {
-        "\(rawValue)-setup.sh"
-    }
 }
 
 /// Gets an emulator ready for a pretend USB device. Everything is forgotten when the emulator restarts.
@@ -38,6 +33,7 @@ struct UsbGadgetSetup: Sendable {
     private static let shortTimeout: TimeInterval = 30
     private static let setupTimeout: TimeInterval = 90
     private static let bootAttempts = 90
+    private static let setupScript = "usb-setup.sh"
 
     let adb: URL
     let serial: String
@@ -48,16 +44,18 @@ struct UsbGadgetSetup: Sendable {
         (Bundle.main.resourceURL ?? Bundle.main.bundleURL).appending(path: "usb")
     }
 
-    func prepare(_ kind: UsbGadgetKind) async throws {
-        let program = files.appending(path: kind.program)
-        guard FileManager.default.fileExists(atPath: program.path) else {
-            throw AppError("แอปนี้ไม่มีโปรแกรม \(kind.program) มาด้วย build ใหม่ด้วย build-swift.sh บนเครื่องที่มี NDK")
+    /// - Parameter kinds: Everything that should be plugged in from now on. No program may still be running.
+    func prepare(_ kinds: [UsbGadgetKind]) async throws {
+        let programs = kinds.map { files.appending(path: $0.program) }
+        for program in programs where !FileManager.default.fileExists(atPath: program.path) {
+            throw AppError("แอปนี้ไม่มีโปรแกรม \(program.lastPathComponent) มาด้วย build ใหม่ด้วย build-swift.sh บนเครื่องที่มี NDK")
         }
         try await becomeRoot()
-        let script = files.appending(path: kind.setupScript)
-        try await check(["push", program.path, script.path, Self.guestFolder], failure: "ส่งโปรแกรมเข้าเครื่องไม่ได้")
+        let script = files.appending(path: Self.setupScript)
+        let sources = programs.map(\.path) + [script.path]
+        try await check(["push"] + sources + [Self.guestFolder], failure: "ส่งโปรแกรมเข้าเครื่องไม่ได้")
         try await check(
-            ["shell", "sh", Self.guestFolder + kind.setupScript],
+            ["shell", "sh", Self.guestFolder + Self.setupScript] + kinds.map(\.rawValue),
             failure: "เตรียม USB ในเครื่องไม่ได้", timeout: Self.setupTimeout)
         try await waitForAndroid()
     }

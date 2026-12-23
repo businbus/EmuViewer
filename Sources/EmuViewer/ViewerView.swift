@@ -65,7 +65,7 @@ struct ViewerView: View {
             Text(failureMessage)
         }
         .onDisappear {
-            usb.unplug()
+            usb.unplugAll()
             Task { await sessions.close(session) }
         }
     }
