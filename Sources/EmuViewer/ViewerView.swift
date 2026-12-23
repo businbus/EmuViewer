@@ -20,19 +20,14 @@ struct ViewerView: View {
     private var device: VirtualDevice { session.device }
 
     var body: some View {
-        VStack(spacing: 0) {
-            content
-                .frame(
-                    minWidth: 200, idealWidth: startingSize.width, maxWidth: .infinity,
-                    minHeight: 200, idealHeight: startingSize.height, maxHeight: .infinity)
-                .dropDestination(for: URL.self, action: dropApks, isTargeted: { isDropTargeted = $0 })
-                .overlay { apkOverlay }
-            Divider()
-            controls
-        }
-        .inspector(isPresented: $isShowingUsb) {
-            UsbPanelView(plug: usb, serial: { adbSerial })
-                .inspectorColumnWidth(min: 260, ideal: Self.usbPanelWidth, max: 420)
+        // Not `.inspector`: it reports no ideal size, so every window opened as small as it could be.
+        HStack(spacing: 0) {
+            screenAndButtons
+            if isShowingUsb {
+                Divider()
+                UsbPanelView(plug: usb, serial: { adbSerial })
+                    .frame(width: Self.usbPanelWidth)
+            }
         }
         .navigationTitle(device.displayName)
         .toolbar {
@@ -74,8 +69,21 @@ struct ViewerView: View {
         EmulatorProcess.runningEmulators().first { $0.deviceID == device.id }?.adbSerial
     }
 
-    /// Widens the window for the panel so the device's screen keeps its size. macOS sometimes does this itself,
-    /// so this only acts if the width did not change.
+    private var screenAndButtons: some View {
+        VStack(spacing: 0) {
+            content
+                .frame(
+                    minWidth: 200, idealWidth: startingSize.width, maxWidth: .infinity,
+                    minHeight: 200, idealHeight: startingSize.height, maxHeight: .infinity)
+                .dropDestination(for: URL.self, action: dropApks, isTargeted: { isDropTargeted = $0 })
+                .overlay { apkOverlay }
+            Divider()
+            controls
+        }
+    }
+
+    /// Widens the window for the panel so the device's screen keeps its size. macOS may do this itself to fit
+    /// the panel, so this only acts if the width did not change.
     private func resizeForUsbPanel(shown: Bool) {
         guard let window = NSApp.keyWindow, let desktop = window.screen?.visibleFrame else {
             return // Intentional no-op: the panel then shares the window as it is.
