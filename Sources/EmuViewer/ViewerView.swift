@@ -16,6 +16,7 @@ struct ViewerView: View {
     @State private var isShowingUsb = false
     /// How much the window was widened for the panel, to take back when it closes.
     @State private var addedWidth: CGFloat = 0
+    @State private var panelWidth = Self.usbPanelWidth
 
     private var device: VirtualDevice { session.device }
 
@@ -24,9 +25,9 @@ struct ViewerView: View {
         HStack(spacing: 0) {
             screenAndButtons
             if isShowingUsb {
-                Divider()
+                PanelResizeHandle(width: $panelWidth)
                 UsbPanelView(plug: usb, serial: { adbSerial })
-                    .frame(width: Self.usbPanelWidth)
+                    .frame(width: panelWidth)
             }
         }
         .navigationTitle(device.displayName)
@@ -96,7 +97,7 @@ struct ViewerView: View {
                 return // Intentional no-op: macOS already resized the window.
             }
             if shown {
-                addedWidth = min(Self.usbPanelWidth, desktop.width - frame.width)
+                addedWidth = min(panelWidth, desktop.width - frame.width)
                 frame.size.width += addedWidth
                 frame.origin.x = min(frame.origin.x, desktop.maxX - frame.width)
             } else {

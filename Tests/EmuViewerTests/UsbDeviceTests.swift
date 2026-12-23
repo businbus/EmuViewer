@@ -50,3 +50,12 @@ struct LineCollectorTests {
         #expect(!lines.hasPending)
     }
 }
+
+@MainActor
+struct PanelResizeHandleTests {
+    @Test func draggingLeftWidensAndStaysInRange() {
+        #expect(PanelResizeHandle.width(from: 300, draggedBy: -50) == 350)
+        #expect(PanelResizeHandle.width(from: 300, draggedBy: 500) == PanelResizeHandle.widths.lowerBound)
+        #expect(PanelResizeHandle.width(from: 300, draggedBy: -999) == PanelResizeHandle.widths.upperBound)
+    }
+}
