@@ -9,7 +9,7 @@ import android.widget.ScrollView;
 import android.widget.TabHost;
 import android.widget.TabWidget;
 
-/** Two tabs, one for each pretend device: a USB serial port and a USB receipt printer. */
+/** Three tabs: what is plugged in, a USB serial port, and a USB receipt printer. */
 public class MainActivity extends Activity {
     private SerialPage serial;
     private PrinterPage printer;
@@ -51,6 +51,7 @@ public class MainActivity extends Activity {
         TabHost host = new TabHost(this, null);
         host.addView(column);
         host.setup();
+        host.addTab(host.newTabSpec("scan").setIndicator("Scan").setContent(tag -> scrolling(new ScanPage(this))));
         host.addTab(host.newTabSpec("arduino").setIndicator("Arduino").setContent(tag -> scrolling(serial)));
         host.addTab(host.newTabSpec("printer").setIndicator("Printer").setContent(tag -> scrolling(printer)));
         return host;

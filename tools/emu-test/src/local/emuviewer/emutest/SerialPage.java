@@ -17,14 +17,11 @@ final class SerialPage extends UsbPage implements SerialLink.Listener {
     private static final int BAUD_RATE = 115200;
 
     private final ExecutorService writer = Executors.newSingleThreadExecutor();
-    private final DeviceScanner scanner;
     private final EditText input;
     private SerialLink link;
 
     SerialPage(Activity activity) {
         super(activity, "SERIAL");
-        scanner = new DeviceScanner(activity, "Looks for vendor id 2341 (Arduino)",
-                device -> device.getVendorId() == ARDUINO_VENDOR_ID);
         input = new EditText(activity);
         input.setHint("Text to send");
         input.setSingleLine(true);
@@ -44,7 +41,6 @@ final class SerialPage extends UsbPage implements SerialLink.Listener {
         sendRow.addView(input, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
         sendRow.addView(button("Send", this::sendTyped));
 
-        addView(scanner);
         addView(linkRow);
         addView(sendRow);
         addLog();
@@ -60,7 +56,6 @@ final class SerialPage extends UsbPage implements SerialLink.Listener {
         activity.runOnUiThread(() -> {
             link = null;
             show(reason);
-            scanner.scan();
         });
     }
 
@@ -78,9 +73,9 @@ final class SerialPage extends UsbPage implements SerialLink.Listener {
             show("Already connected");
             return;
         }
-        UsbDevice device = scanner.selected();
+        UsbDevice device = findDevice(candidate -> candidate.getVendorId() == ARDUINO_VENDOR_ID);
         if (device == null) {
-            show("No Arduino chosen. Plug it in, then tap Scan.");
+            show("No Arduino found (vendor id 2341). Plug it in, then tap Connect.");
             return;
         }
         withPermission(device, () -> open(device));

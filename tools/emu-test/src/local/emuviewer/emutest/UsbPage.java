@@ -11,6 +11,7 @@ import android.hardware.usb.UsbManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import java.util.function.Predicate;
 
 /** What the two pages share: a log at the bottom and asking Android for permission to use a device. */
 abstract class UsbPage extends LinearLayout {
@@ -47,6 +48,11 @@ abstract class UsbPage extends LinearLayout {
     final void addLog() {
         addView(button("Clear log", () -> history.setText("")));
         addView(history);
+    }
+
+    /** The first plugged in device that fits, or null when there is none. */
+    final UsbDevice findDevice(Predicate<UsbDevice> fits) {
+        return manager.getDeviceList().values().stream().filter(fits).findFirst().orElse(null);
     }
 
     /** Runs the action now if the device may be used, otherwise after the user allows it. */

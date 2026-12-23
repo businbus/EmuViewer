@@ -11,18 +11,14 @@ import java.util.concurrent.Executors;
 /** Find a printer by its interface class, then print the text on it. */
 final class PrinterPage extends UsbPage {
     private final ExecutorService printing = Executors.newSingleThreadExecutor();
-    private final DeviceScanner scanner;
     private final EditText receipt;
 
     PrinterPage(Activity activity) {
         super(activity, "PRINTER");
-        scanner = new DeviceScanner(activity, "Looks for a USB printer interface (class 7)",
-                device -> UsbPrinter.on(device) != null);
         receipt = new EditText(activity);
         receipt.setText("EmuViewer print test\n1 x Coffee          55.00\nTOTAL               55.00");
         receipt.setTypeface(Typeface.MONOSPACE);
 
-        addView(scanner);
         addView(receipt);
         addView(button("Print", this::print));
         addLog();
@@ -35,9 +31,9 @@ final class PrinterPage extends UsbPage {
     }
 
     private void print() {
-        UsbDevice device = scanner.selected();
+        UsbDevice device = findDevice(candidate -> UsbPrinter.on(candidate) != null);
         if (device == null) {
-            show("No printer chosen. Plug it in, then tap Scan.");
+            show("No printer found (USB class 7). Plug it in, then tap Print.");
             return;
         }
         withPermission(device, () -> send(UsbPrinter.on(device)));
