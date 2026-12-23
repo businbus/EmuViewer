@@ -1,5 +1,6 @@
 package local.emuviewer.emutest;
 
+import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbDeviceConnection;
 import android.hardware.usb.UsbManager;
 import com.hoho.android.usbserial.driver.UsbSerialDriver;
@@ -7,7 +8,6 @@ import com.hoho.android.usbserial.driver.UsbSerialPort;
 import com.hoho.android.usbserial.driver.UsbSerialProber;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.List;
 
 /** One open USB serial port. It reads on its own thread and tells the listener what happens. */
 final class SerialLink {
@@ -28,13 +28,9 @@ final class SerialLink {
         this.listener = listener;
     }
 
-    /** The first serial device that is plugged in, or null when there is none. */
-    static UsbSerialDriver findDriver(UsbManager manager) {
-        List<UsbSerialDriver> drivers = UsbSerialProber.getDefaultProber().findAllDrivers(manager);
-        if (drivers.isEmpty()) {
-            return null;
-        }
-        return drivers.get(0);
+    /** The serial driver for this device, or null when the library does not know it. */
+    static UsbSerialDriver driverFor(UsbDevice device) {
+        return UsbSerialProber.getDefaultProber().probeDevice(device);
     }
 
     static SerialLink open(UsbManager manager, UsbSerialDriver driver, int baudRate, Listener listener)

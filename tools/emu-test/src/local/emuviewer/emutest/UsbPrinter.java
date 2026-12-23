@@ -24,14 +24,12 @@ final class UsbPrinter {
         this.printerInterface = printerInterface;
     }
 
-    /** The first printer that is plugged in, or null when there is none. */
-    static UsbPrinter find(UsbManager manager) {
-        for (UsbDevice device : manager.getDeviceList().values()) {
-            for (int i = 0; i < device.getInterfaceCount(); i++) {
-                UsbInterface candidate = device.getInterface(i);
-                if (candidate.getInterfaceClass() == UsbConstants.USB_CLASS_PRINTER) {
-                    return new UsbPrinter(device, candidate);
-                }
+    /** The printer part of this device, or null when it has none. */
+    static UsbPrinter on(UsbDevice device) {
+        for (int i = 0; i < device.getInterfaceCount(); i++) {
+            UsbInterface candidate = device.getInterface(i);
+            if (candidate.getInterfaceClass() == UsbConstants.USB_CLASS_PRINTER) {
+                return new UsbPrinter(device, candidate);
             }
         }
         return null;
