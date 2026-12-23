@@ -120,20 +120,29 @@ struct UsbPanelView: View {
             .defaultScrollAnchor(.bottom)
         }
 
-        HStack {
-            Spacer()
-            Button("ล้างข้อความ") { plug.clearMessages() }
+        sendBar
+    }
+
+    /// Clearing, typing and sending share one row, so the messages get the rest of the height.
+    private var sendBar: some View {
+        HStack(spacing: 8) {
+            Button("ล้างข้อความ", systemImage: "trash") { plug.clearMessages() }
+                .labelStyle(.iconOnly)
+                .help("ล้างข้อความ")
                 .disabled(plug.messages.isEmpty)
-        }
-        HStack {
             TextField("ส่งให้ app", text: $outgoing, prompt: Text("ส่งให้ app…"))
                 .labelsHidden()
                 .textFieldStyle(.roundedBorder)
                 .onSubmit(send)
+                .disabled(!canSend)
             Button("ส่ง", action: send)
-                .disabled(outgoing.isEmpty)
+                .disabled(!canSend || outgoing.isEmpty)
         }
-        .disabled(plug.state != .plugged || !plug.isPlugged(.arduino))
+        .controlSize(.large)
+    }
+
+    private var canSend: Bool {
+        plug.state == .plugged && plug.isPlugged(.arduino)
     }
 
     /// The rounded box that fills the rest of the panel, the same shape as the card above it.
