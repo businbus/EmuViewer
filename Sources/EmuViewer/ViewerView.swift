@@ -38,7 +38,7 @@ struct ViewerView: View {
             ToolbarItem(placement: .automatic) { framesPerSecond }
             ToolbarItem(placement: .automatic) {
                 Button("หมุนจอ", systemImage: "rotate.left", action: turnScreen)
-                    .help("หมุนภาพไปทางซ้าย 90°")
+                    .help("สลับแนวตั้งกับแนวนอน")
             }
             ToolbarItem(placement: .automatic) {
                 Button("Logcat", systemImage: "text.alignleft") {
@@ -127,7 +127,7 @@ struct ViewerView: View {
 
     /// Turns the picture, and gives the window the matching shape: a tall screen area becomes a wide one.
     private func turnScreen() {
-        rotation = rotation.turnedLeft
+        rotation = rotation.toggled
         rotation.save(for: device.id)
         swapWindowShape()
     }
