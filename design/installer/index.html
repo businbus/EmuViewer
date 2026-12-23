@@ -1,133 +1,71 @@
 <!DOCTYPE html>
-<html lang="th">
-<head>
-<meta charset="utf-8">
-<title>EmuViewer: แบบร่างหน้าตาใหม่</title>
-<meta name="claude:search" content="Mockup of redesigned macOS windows for first-run setup and installing Android versions: setup checklist, version picker, download progress, license, done and error. Dark native-style SwiftUI look. Also called installer redesign.">
+<html lang="th"><head><meta charset="utf-8">
+<title>EmuViewer: แบบร่าง native ทำได้จริง</title>
+<meta name="claude:search" content="Mockup of EmuViewer macOS windows drawn only with stock SwiftUI components: device list, empty state, add form, install windows, alerts. Each screen lists the SwiftUI component behind every part. Dark native macOS look.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{--bg:#2b2b2e;--panel:#1e1e20;--row:#323235;--line:#444448;--text:#f2f2f4;--sub:#9a9aa0;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a}
-*{box-sizing:border-box}
-body{margin:0;padding:32px;background:#121214;color:var(--text);font:400 13px/1.4 -apple-system,"SF Pro Text","Helvetica Neue","Thonburi",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
-h1{font-size:20px;margin:0 0 4px}p.lead{color:var(--sub);margin:0 0 28px;max-width:720px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(460px,1fr));gap:36px 28px;align-items:start}
-.cap{color:var(--sub);margin:0 0 8px;font-size:12px}.cap b{color:var(--text)}
-.win{background:var(--bg);border-radius:12px;box-shadow:0 20px 50px #000a,0 0 0 1px #ffffff1f;overflow:hidden;width:460px}
-.bar{height:28px;display:flex;align-items:center;padding:0 12px;gap:8px}
-.bar i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.bar i+i{background:#febc2e}.bar i+i+i{background:#28c840}
-.body{padding:8px 28px 22px}
-.hero{text-align:center;padding:4px 0 16px}
-.app{width:64px;height:64px;border-radius:15px;margin:0 auto 10px;background:linear-gradient(145deg,#3ddc84,#0a7d4a);display:grid;place-items:center;font-size:30px;font-weight:700}
-.hero h2{font-size:17px;margin:0 0 3px}.hero p{margin:0;color:var(--sub)}
-.group{background:var(--row);border-radius:10px;box-shadow:0 0 0 1px #ffffff12 inset}
-.r{display:flex;align-items:center;gap:12px;padding:10px 14px}.r+.r{border-top:1px solid var(--line)}
-.r .t{flex:1;min-width:0}.r .t b{display:block;font-weight:600}.r .t span{color:var(--sub);font-size:12px}
-.sub{color:var(--sub)}
-.ico{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-size:14px;background:#4a4a50}
-.ico.ok{background:var(--green);color:#06260f}.ico.warn{background:var(--orange);color:#2b1900}
-.tag{font-size:11px;padding:2px 8px;border-radius:99px;background:#ffffff14;color:var(--sub)}.tag.ok{background:#30d15826;color:var(--green)}
-.btns{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-.btn{padding:4px 14px;border-radius:6px;background:#5a5a60;font-size:13px}.btn.p{background:var(--blue)}.btn.off{opacity:.4}
-.seg{display:flex;background:#00000040;border-radius:8px;padding:2px;margin:6px 0 12px}.seg div{flex:1;text-align:center;padding:4px;border-radius:6px;color:var(--sub)}.seg .on{background:#6a6a70;color:#fff}
-.sel{background:var(--blue)}.sel .t span,.sel .sub{color:#ffffffcc}
-.prog{height:6px;border-radius:3px;background:#00000050;overflow:hidden;margin:12px 0 8px}.prog i{display:block;height:100%;width:45%;background:var(--blue);border-radius:3px}
-.steps{display:flex;gap:6px;margin-top:14px;color:var(--sub);font-size:12px;justify-content:center}.steps .on{color:var(--text);font-weight:600}
-.lic{background:#00000040;border-radius:8px;padding:10px;height:120px;overflow:hidden;font:11px/1.45 ui-monospace,Menlo,monospace;color:var(--sub)}
-.chk{display:flex;gap:8px;align-items:center;margin-top:12px}.chk i{width:15px;height:15px;border-radius:4px;background:var(--blue);display:grid;place-items:center;font-size:11px;font-style:normal}
-.big{width:64px;height:64px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;font-size:32px}
-.note{margin-top:36px;color:var(--sub);max-width:720px}
-
-.dot{width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 1.5px var(--sub) inset}.dot.on{background:var(--green);box-shadow:0 0 8px #30d15888}
-.phone{width:34px;height:56px;border-radius:8px;background:#18181a;box-shadow:0 0 0 1.5px #5a5a60 inset;flex:none;display:grid;place-items:center;color:var(--sub);font-size:11px}
-.phone.on{box-shadow:0 0 0 1.5px var(--green) inset}
-.win.w560{width:560px}.tb{display:flex;align-items:center;gap:10px;padding:0 14px 8px}.tb .sp{flex:1}.tb b{font-size:13px}.ib{width:28px;height:24px;border-radius:6px;background:#ffffff14;display:grid;place-items:center;color:var(--sub)}
-.chips{display:flex;gap:6px;margin-top:3px}.chips span{font-size:11px;color:var(--sub);background:#ffffff10;padding:1px 7px;border-radius:99px}
-.frow{display:flex;gap:12px}.frow .group{flex:1}
-.f{display:flex;justify-content:space-between;gap:16px;padding:8px 14px;font-weight:400}.f .v{white-space:nowrap;font-weight:400}.f+.f{border-top:1px solid var(--line)}.f .v{color:var(--sub)}
-.h{font-weight:600;margin:14px 2px 6px;color:var(--sub);font-size:12px}
-.alert{width:270px;margin:0 auto;background:#3a3a3e;border-radius:14px;padding:20px 16px 14px;text-align:center;box-shadow:0 0 0 1px #ffffff1f}
-.alert h3{margin:0 0 6px;font-size:13px}.alert p{margin:0 0 14px;color:var(--sub);font-size:12px}.alert .btn{display:block;margin-top:6px;padding:5px}.alert .btn.d{background:var(--red)}
-.screen{background:#000;aspect-ratio:9/19.5;width:210px;margin:0 auto 10px;border-radius:22px;box-shadow:0 0 0 7px #101012,0 0 0 8px #444;display:grid;place-items:center;color:var(--sub);text-align:center;padding:14px}
-.menu{width:300px;background:#3a3a3ecc;border-radius:10px;padding:5px;box-shadow:0 14px 40px #000a,0 0 0 1px #ffffff22}
-.menu div{padding:4px 10px;border-radius:5px;display:flex;justify-content:space-between}.menu .hd{color:var(--sub);font-size:11px;padding-top:6px}.menu .hl{background:var(--blue)}.menu hr{border:0;border-top:1px solid #ffffff22;margin:5px 0}
-h2.sec{font-size:15px;margin:40px 0 14px;padding-top:18px;border-top:1px solid #333}
+:root{--bg:#2a2a2c;--side:#1e1e20;--row:#ffffff0d;--line:#ffffff1a;--text:#f2f2f4;--sub:#a0a0a6;--blue:#0a64d8;--green:#32d74b;--orange:#ff9f0a}
+*{box-sizing:border-box}body{margin:0;padding:32px;background:#111;color:var(--text);font:400 13px/1.4 -apple-system,"Helvetica Neue","Thonburi",sans-serif}
+h1{font-size:20px;margin:0 0 6px}.lead{color:var(--sub);max-width:760px;margin:0 0 26px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(540px,1fr));gap:34px 28px;align-items:start}
+.cap{margin:0 0 8px;color:var(--sub);font-size:12px}.cap b{color:var(--text)}
+.use{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#ffffff08;color:var(--sub);font-size:11.5px}.use code{color:#9ecbff}
+.win{background:var(--bg);border-radius:12px;box-shadow:0 18px 44px #000a,0 0 0 1px #ffffff22;overflow:hidden}
+.title{height:52px;display:flex;align-items:center;gap:8px;padding:0 16px;border-bottom:1px solid #000}
+.title i{width:12px;height:12px;border-radius:50%;background:#ff5f57}.title i+i{background:#febc2e}.title i+i+i{background:#28c840}
+.title b{margin-left:10px;font-size:14px}.title .sp{flex:1}.sym{color:var(--sub);font-size:17px;margin-left:12px}
+.list{background:var(--side)}.row{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.row.sel{background:var(--blue)}.row .t{flex:1}.row b{font-weight:600;display:block}.row span.s{color:var(--sub);font-size:12px}.row.sel span.s{color:#ffffffc0}
+.st{display:flex;align-items:center;gap:6px}.dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--sub)}.dot.on{background:var(--green);border-color:var(--green)}
+.bar{display:flex;align-items:center;gap:8px;padding:12px 16px;border-top:1px solid #000;background:var(--bg)}.bar .sp{flex:1}.bar small{color:var(--sub)}
+.btn{padding:3px 12px;border-radius:6px;background:#5b5b60;font-size:13px}.btn.p{background:#0a84ff}
+.ph{width:22px;text-align:center;font-size:20px;color:var(--sub)}.ph.on{color:var(--green)}
+.hero{text-align:center;padding:20px 24px 8px}.hero .ic{font-size:40px}.hero h2{font-size:17px;margin:6px 0 2px}.hero p{margin:0;color:var(--sub)}
+.form{padding:0 16px 8px}.h{color:var(--sub);font-weight:600;margin:14px 4px 6px;font-size:12px}
+.grp{background:var(--row);border-radius:10px;box-shadow:0 0 0 1px var(--line) inset}.f{display:flex;justify-content:space-between;gap:12px;padding:8px 14px}.f+.f{border-top:1px solid var(--line)}.f .v{color:var(--sub);white-space:nowrap}
+.alert{width:280px;margin:0 auto;background:#3a3a3e;border-radius:14px;padding:20px 16px 14px;text-align:center;box-shadow:0 0 0 1px #ffffff22}.alert h3{margin:0 0 6px;font-size:13px}.alert p{margin:0 0 12px;color:var(--sub);font-size:12px}.alert .btn{display:block;margin-top:6px;padding:5px}.alert .btn.d{background:#ff453a}
+.prog{height:6px;border-radius:3px;background:#00000055;margin:12px 0 6px;overflow:hidden}.prog i{display:block;width:45%;height:100%;background:#0a84ff}
+.seg{display:flex;background:#00000040;border-radius:8px;padding:2px;margin:10px 16px}.seg div{flex:1;text-align:center;padding:3px;border-radius:6px;color:var(--sub)}.seg .on{background:#6a6a70;color:#fff}
+.menu{width:300px;background:#3a3a3ee0;border-radius:10px;padding:5px;box-shadow:0 14px 40px #000a,0 0 0 1px #ffffff22}.menu div{padding:3px 10px;border-radius:5px;display:flex;justify-content:space-between}.menu .hd{color:var(--sub);font-size:11px}.menu .hl{background:#0a64d8}.menu hr{border:0;border-top:1px solid #ffffff22;margin:5px 0}
 </style></head><body>
-<h1>แบบร่างหน้าตาใหม่ ทุกหน้า</h1>
-<p class="lead">ยังใช้ component ของ SwiftUI ทั้งหมด (Form แบบ grouped, Picker segmented, List, ProgressView, Toggle, Button) เปลี่ยนแค่การจัดวาง: หัวหน้าต่างมีไอคอนกับคำอธิบาย แถวมีไอคอนสถานะ ปุ่มหลักอยู่มุมขวาล่างเสมอ ความคืบหน้าบอกเป็นขั้น</p>
-<h2 class="sec">หน้าหลัก</h2><div class="grid">
-<div><p class="cap"><b>A รายการอุปกรณ์</b> แถวสูงขึ้น มีรูปเครื่อง จุดสถานะ ป้ายขนาดจอ/dpi/RAM และบอกจำนวนที่เปิดอยู่</p><div class="win w560"><div class="bar"><i></i><i></i><i></i></div><div class="tb"><b style="flex:1">อุปกรณ์</b><span class="ib">✎</span><span class="ib">🗑</span><span class="ib">＋</span></div><div class="body" style="padding:0 16px 14px"><div class="group">
-<div class="r"><div class="phone on">▶</div><div class="t"><b>Huawei AGS6</b><span>Android 10</span><div class="chips"><span>1200×1920</span><span>280 dpi</span><span>RAM 6 GB</span></div></div><span class="dot on"></span><span class="sub" style="width:50px">เปิดอยู่</span></div>
-<div class="r"><div class="phone "></div><div class="t"><b>POS 15.6in rk3399</b><span>Android 10</span><div class="chips"><span>1920×1080</span><span>160 dpi</span><span>RAM 4 GB</span></div></div><span class="dot "></span><span class="sub" style="width:50px">ปิดอยู่</span></div>
-<div class="r"><div class="phone "></div><div class="t"><b>Rockchip rk3568 7in</b><span>Android 10</span><div class="chips"><span>800×1280</span><span>160 dpi</span><span>RAM 6 GB</span></div></div><span class="dot "></span><span class="sub" style="width:50px">ปิดอยู่</span></div></div>
-<div class="btns" style="align-items:center"><span class="sub" style="flex:1;text-align:left;font-size:12px">เปิดอยู่ 1 เครื่อง</span><span class="btn">เปิดแบบไม่มีหน้าต่าง</span><span class="btn p">เปิด</span></div></div></div></div>
-<div><p class="cap"><b>B ยังไม่มีอุปกรณ์</b> แทนข้อความเทา ๆ</p><div class="win w560"><div class="bar"><i></i><i></i><i></i></div><div class="tb"><b style="flex:1">อุปกรณ์</b><span class="ib">＋</span></div><div class="body"><div class="hero" style="padding:40px 0"><div class="big" style="background:#4a4a50;color:#ddd">📱</div><h2>ยังไม่มีอุปกรณ์</h2><p>สร้างเครื่องจำลองเครื่องแรกได้เลย</p><div class="btns" style="justify-content:center"><span class="btn p">เพิ่มอุปกรณ์…</span></div></div></div></div></div>
-<div><p class="cap"><b>C ฟอร์มเพิ่มอุปกรณ์</b> หัวข้อชัดขึ้น แต่ละกลุ่มเป็นการ์ดเดียวกับหน้าอื่น</p><div class="win "><div class="bar"><i></i><i></i><i></i></div><div class="body" style="padding-top:2px"><div class="hero" style="padding-bottom:6px"><h2>เพิ่มอุปกรณ์</h2></div>
-<div class="group"><div class="f"><span>ชื่อ</span><span class="v">POS 10in</span></div><div class="f"><span>Android</span><span class="v">Android 17 (API 37) มี Google Play<svg width="9" height="13" viewBox="0 0 9 13" style="margin-left:6px;vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.8 4.5 1.8l3 3M1.5 8.2l3 3 3-3"/></svg></span></div><div class="f"><span></span><span class="btn" style="font-size:12px">ติดตั้งเพิ่ม…</span></div></div>
-<div class="h">หน้าจอ</div><div class="group"><div class="f"><span>ขนาดจอจาก</span><span class="v">โทรศัพท์ (1080×2400, 420 dpi)<svg width="9" height="13" viewBox="0 0 9 13" style="margin-left:6px;vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.8 4.5 1.8l3 3M1.5 8.2l3 3 3-3"/></svg></span></div><div class="f"><span>กว้าง (px)</span><span class="v">1080</span></div><div class="f"><span>สูง (px)</span><span class="v">2400</span></div><div class="f"><span>dpi</span><span class="v">420</span></div><div class="f"><span>Refresh rate</span><span class="v">60 Hz<svg width="9" height="13" viewBox="0 0 9 13" style="margin-left:6px;vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.8 4.5 1.8l3 3M1.5 8.2l3 3 3-3"/></svg></span></div><div class="f"><span>layout เห็นเป็น</span><span class="v">411×914 dp</span></div></div>
-<div class="h">ทรัพยากร</div><div class="group"><div class="f"><span>RAM</span><span class="v">4 GB<svg width="9" height="13" viewBox="0 0 9 13" style="margin-left:6px;vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.8 4.5 1.8l3 3M1.5 8.2l3 3 3-3"/></svg></span></div><div class="f"><span>CPU</span><span class="v">4 cores<svg width="9" height="13" viewBox="0 0 9 13" style="margin-left:6px;vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.8 4.5 1.8l3 3M1.5 8.2l3 3 3-3"/></svg></span></div><div class="f"><span>พื้นที่เก็บข้อมูล</span><span class="v">6 GB<svg width="9" height="13" viewBox="0 0 9 13" style="margin-left:6px;vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.8 4.5 1.8l3 3M1.5 8.2l3 3 3-3"/></svg></span></div></div>
-<div class="h">กล้อง</div><div class="group"><div class="f"><span>กล้องหน้า</span><span class="v">ภาพจำลอง<svg width="9" height="13" viewBox="0 0 9 13" style="margin-left:6px;vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.8 4.5 1.8l3 3M1.5 8.2l3 3 3-3"/></svg></span></div><div class="f"><span>กล้องหลัง</span><span class="v">ภาพจำลอง<svg width="9" height="13" viewBox="0 0 9 13" style="margin-left:6px;vertical-align:-2px" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 4.8 4.5 1.8l3 3M1.5 8.2l3 3 3-3"/></svg></span></div></div>
-<div class="btns"><span class="btn">ยกเลิก</span><span class="btn p">สร้าง</span></div></div></div></div>
-<div><div><p class="cap"><b>D ถามก่อนลบ</b></p><div class="alert"><h3>ลบ “POS 10in” ไหม</h3><p>app และข้อมูลในอุปกรณ์นี้จะหายถาวร กู้คืนไม่ได้</p><span class="btn d">ลบถาวร</span><span class="btn">ยกเลิก</span></div></div><div style="height:28px"></div><div><p class="cap"><b>E ถามตอนออกจากแอป</b></p><div class="alert" style="width:300px"><h3>ยังมี 1 เครื่องที่เปิดอยู่</h3><p>Huawei AGS6 จะปิดไปด้วยไหม</p><span class="btn p">ปิดเครื่องแล้วออก</span><span class="btn">ปล่อยให้ทำงานต่อ</span><span class="btn">ยกเลิก</span></div></div></div>
-<div><p class="cap"><b>F หน้าต่างเครื่อง ขณะเปิด</b> ชื่อเครื่องอยู่ที่แถบบน fps อยู่มุมขวา</p><div class="win "><div class="bar"><i></i><i></i><i></i></div><div class="tb"><b style="flex:1">Huawei AGS6</b><span class="sub">60 fps</span></div><div class="body" style="padding-top:4px"><div class="screen"><div><div style="font-size:26px">⏳</div>กำลังเปิด emulator…</div></div></div></div></div>
-<div><p class="cap"><b>G หน้าต่างเครื่อง เมื่อมีปัญหา</b> มีปุ่มลองใหม่</p><div class="win "><div class="bar"><i></i><i></i><i></i></div><div class="tb"><b style="flex:1">Huawei AGS6</b></div><div class="body"><div class="screen" style="background:#151517"><div><div style="font-size:26px;color:var(--orange)">!</div>แสดงหน้าจอไม่ได้<br><span style="font-size:11px">emulator หยุดทำงาน</span><div class="btn p" style="margin-top:10px;display:inline-block">เปิดใหม่</div></div></div></div></div></div>
-<div><p class="cap"><b>H เมนูใน menu bar</b> บอกความคืบหน้าการติดตั้งในเมนู</p><div class="menu"><div class="hd">เปิดอยู่</div><div class="hl"><span>● Huawei AGS6</span><span>›</span></div><div class="hd">ปิดอยู่</div><div><span>○ POS 15.6in rk3399</span><span>›</span></div><div><span>○ Rockchip rk3568 7in</span><span>›</span></div><hr><div><span>กำลังติดตั้ง Android 17</span><span class="sub">45%</span></div><hr><div><span>จัดการอุปกรณ์…</span></div><div><span>ติดตั้ง Android…</span></div><div><span>เปิดพร้อมเครื่อง</span><span>✓</span></div><hr><div><span>ออกจาก EmuViewer</span><span class="sub">⌘Q</span></div></div></div>
-</div><h2 class="sec">หน้าติดตั้ง</h2><div class="grid">
+<h1>แบบร่างที่ทำได้จริงด้วย SwiftUI มาตรฐาน</h1>
+<p class="lead">ทุกส่วนในหน้านี้ใช้เฉพาะสิ่งที่ SwiftUI วาดให้เอง (List, Form, Picker, ProgressView, Toggle, Button, alert, SF Symbols) ใต้แต่ละภาพบอกชื่อ component ที่ใช้ ไม่มีการ์ดทำเอง ป้ายสี หรือแสงเรือง ที่ระบบไม่มี สีและระยะจริงระบบเป็นคนกำหนด ภาพนี้จึงเป็นการประมาณ ไม่ใช่ภาพจริงทุกพิกเซล</p>
+<div class="grid">
 
-<div><p class="cap"><b>1 ตั้งค่าครั้งแรก</b> แทนหน้าที่เป็นกล่องข้อความกับฟอร์มธรรมดา</p>
-<div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="body">
-<div class="hero"><div class="app">A</div><h2>ตั้งค่าครั้งแรก</h2><p>EmuViewer ต้องใช้เครื่องมือของ Google 3 อย่าง</p></div>
-<div class="group">
-<div class="r"><div class="ico warn">!</div><div class="t"><b>Android Emulator</b><span>ตัวรันเครื่องจำลอง</span></div><span class="sub">421 MB</span></div>
-<div class="r"><div class="ico warn">!</div><div class="t"><b>adb</b><span>คุยกับเครื่องจำลอง</span></div><span class="sub">17 MB</span></div>
-<div class="r"><div class="ico warn">!</div><div class="t"><b>Command-line Tools</b><span>ใช้ดาวน์โหลด Android</span></div><span class="sub">149 MB</span></div>
-</div>
-<div class="group" style="margin-top:10px"><div class="r"><div class="t"><b>ติดตั้งไว้ที่</b><span>~/Library/Android/sdk</span></div><span class="btn">เลือก…</span></div></div>
-<div class="btns"><span class="btn">ไว้ทีหลัง</span><span class="btn p">ติดตั้งทั้งหมด (587 MB)</span></div>
-</div></div></div>
+<div><p class="cap"><b>1 รายการอุปกรณ์</b></p><div class="win">
+<div class="title"><i></i><i></i><i></i><b>อุปกรณ์</b><span class="sp"></span><span class="sym">✎</span><span class="sym">🗑</span><span class="sym">＋</span><span class="sym">↻</span></div>
+<div class="list">
+<div class="row sel"><span class="ph">▯</span><div class="t"><b>Huawei AGS6 (Android 10)</b><span class="s">1200×1920 · 280 dpi · RAM 6 GB</span></div><span class="st">○ ปิดอยู่</span></div>
+<div class="row"><span class="ph on">▶</span><div class="t"><b>Pixel 9</b><span class="s">Android 17 (API 37)</span><br><span class="s">1080×2424 · 422 dpi · RAM 4 GB</span></div><span class="st"><i class="dot on"></i> เปิดอยู่</span></div>
+<div class="row"><span class="ph">▯</span><div class="t"><b>POS 15.6in rk3399 (Android 10)</b><span class="s">1920×1080 · 160 dpi · RAM 4 GB</span></div><span class="st">○ ปิดอยู่</span></div>
+<div style="height:80px"></div></div>
+<div class="bar"><small>เปิดอยู่ 1 เครื่อง</small><span class="sp"></span><span class="btn">เปิดแบบไม่มีหน้าต่าง</span><span class="btn p">เปิด</span></div></div>
+<p class="use"><code>List(selection:)</code> แถวเป็น <code>HStack</code> ของ <code>Image(systemName:)</code> + <code>Text</code> ไอคอนเขียวเมื่อเปิดอยู่ใช้ <code>.foregroundStyle(.green)</code> แถวที่เลือกเป็นสีน้ำเงินของระบบ ปุ่มแถบบนใช้ <code>.toolbar</code> ปุ่มล่างใช้ <code>HStack</code> + <code>Button</code> ไม่มีป้ายหรือการ์ดทำเอง</p></div>
 
-<div><p class="cap"><b>2 เลือกเวอร์ชัน Android</b> แถวมีป้ายสถานะ และแถวที่เลือกเป็นสีน้ำเงินแบบ List ของ macOS</p>
-<div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="body">
-<div class="hero" style="padding-bottom:6px"><h2>ติดตั้ง Android</h2><p>เลือกเวอร์ชันที่จะใช้สร้างเครื่อง</p></div>
-<div class="seg"><div class="on">ไม่มี Google Play</div><div>มี Google Play</div></div>
-<div class="group">
-<div class="r sel"><div class="t"><b>Android 17</b><span>API 37</span></div><span class="sub">866 MB</span></div>
-<div class="r"><div class="t"><b>Android 15</b><span>API 35</span></div><span class="sub">769 MB</span></div>
-<div class="r"><div class="t"><b>Android 12</b><span>API 31</span></div><span class="tag ok">ติดตั้งแล้ว</span></div>
-<div class="r"><div class="t"><b>Android 10</b><span>API 29</span></div><span class="tag ok">ติดตั้งแล้ว</span></div>
-</div>
-<p class="sub" style="margin:8px 2px 0;font-size:12px">ไม่มี Google Play ใช้ได้กับเครื่องพิมพ์และ Arduino จำลอง</p>
-<div class="btns"><span class="btn">ยกเลิก</span><span class="btn p">ติดตั้ง Android 17 (866 MB)</span></div>
-</div></div></div>
+<div><p class="cap"><b>2 ยังไม่มีอุปกรณ์</b></p><div class="win"><div class="title"><i></i><i></i><i></i><b>อุปกรณ์</b><span class="sp"></span><span class="sym">＋</span></div>
+<div class="list" style="padding:70px 0;text-align:center"><div style="font-size:38px;color:var(--sub)">▯</div><b style="font-size:16px">ยังไม่มีอุปกรณ์</b><p style="color:var(--sub);margin:4px 0 12px">สร้างเครื่องจำลองเครื่องแรกได้เลย</p><span class="btn p">เพิ่มอุปกรณ์…</span></div></div>
+<p class="use"><code>ContentUnavailableView</code> (label, description, actions) มีให้ในระบบ ใช้อยู่แล้ว</p></div>
 
-<div><p class="cap"><b>3 กำลังติดตั้ง</b> บอกขั้นตอน ขนาด และเวลาที่เหลือ</p>
-<div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="body">
-<div class="hero"><div class="app" style="background:#4a4a50">⬇</div><h2>กำลังติดตั้ง Android 17</h2><p>ดาวน์โหลดแล้ว 390 MB จาก 866 MB</p></div>
-<div class="prog"><i></i></div>
-<div style="display:flex;justify-content:space-between" class="sub"><span>45%</span><span>เหลือราว 2 นาที</span></div>
-<div class="steps"><span>เตรียม</span>›<span class="on">ดาวน์โหลด</span>›<span>แตกไฟล์</span>›<span>เสร็จ</span></div>
-<div class="btns"><span class="btn">ยกเลิกการติดตั้ง</span></div>
-</div></div></div>
+<div><p class="cap"><b>3 ฟอร์มเพิ่มอุปกรณ์</b> (sheet)</p><div class="win"><div class="hero" style="padding-bottom:0"><div class="ic" style="color:#0a84ff">▯</div><h2>เพิ่มอุปกรณ์</h2><p>ตั้งค่าเครื่องจำลองเครื่องใหม่</p></div>
+<div class="form"><div class="h">อุปกรณ์</div><div class="grp"><div class="f"><span>ชื่อ</span><span class="v">POS 10in</span></div><div class="f"><span>Android</span><span class="v">Android 17 (API 37) ⌃⌄</span></div></div>
+<div class="h">หน้าจอ</div><div class="grp"><div class="f"><span>ขนาดจอจาก</span><span class="v">โทรศัพท์ (1080×2400, 420 dpi) ⌃⌄</span></div><div class="f"><span>กว้าง (px)</span><span class="v">1080</span></div><div class="f"><span>สูง (px)</span><span class="v">2400</span></div></div>
+<div class="h">ทรัพยากร</div><div class="grp"><div class="f"><span>RAM</span><span class="v">4 GB ⌃⌄</span></div><div class="f"><span>CPU</span><span class="v">4 cores ⌃⌄</span></div></div></div>
+<div class="bar"><span class="sp"></span><span class="btn">ยกเลิก</span><span class="btn p">สร้าง</span></div></div>
+<p class="use"><code>Form</code> + <code>.formStyle(.grouped)</code> หัวฟอร์มเป็น <code>Section</code> ที่มี <code>Image(systemName:)</code> กับ <code>Text</code> ใช้ <code>Picker</code> และ <code>TextField</code> มาตรฐาน เปิดด้วย <code>.sheet</code></p></div>
 
-<div><p class="cap"><b>4 เงื่อนไขของ Google</b> ต้องติ๊กก่อน ปุ่มหลักถึงกดได้</p>
-<div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="body">
-<div class="hero" style="padding-bottom:8px"><h2>เงื่อนไขของ Google</h2><p>ต้องยอมรับก่อนติดตั้ง Android 17 (มี Google Play)</p></div>
-<div class="lic">Terms and Conditions<br>This is the Android Software Development Kit License Agreement<br>1. Introduction<br>1.1 The Android Software Development Kit (referred to in the License Agreement as the "SDK")…</div>
-<div class="chk"><i>✓</i><span>อ่านแล้วและยอมรับเงื่อนไข</span></div>
-<div class="btns"><span class="btn">ไม่ยอมรับ</span><span class="btn p">เริ่มติดตั้ง</span></div>
-</div></div></div>
+<div><p class="cap"><b>4 เลือก Android ที่จะติดตั้ง</b> (sheet)</p><div class="win"><div class="seg"><div class="on">ไม่มี Google Play</div><div>มี Google Play</div></div>
+<div class="list"><div class="row sel"><div class="t"><b>Android 17</b><span class="s">API 37</span></div><span class="s">866 MB</span></div><div class="row"><div class="t"><b>Android 15</b><span class="s">API 35</span></div><span class="s">769 MB</span></div><div class="row"><div class="t"><b>Android 12</b><span class="s">API 31</span></div><span class="s" style="color:var(--green)">✓ ติดตั้งแล้ว</span></div></div>
+<div class="bar"><small>ไม่มี Google Play ใช้กับเครื่องพิมพ์จำลองได้</small><span class="sp"></span><span class="btn">ยกเลิก</span><span class="btn p">ติดตั้ง Android 17 (866 MB)…</span></div></div>
+<p class="use"><code>Picker</code> แบบ <code>.segmented</code>, <code>List(selection:)</code>, <code>Label(systemImage:)</code> สีเขียวสำหรับ "ติดตั้งแล้ว"</p></div>
 
-<div><p class="cap"><b>5 ติดตั้งเสร็จ</b></p>
-<div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="body">
-<div class="hero"><div class="big" style="background:var(--green);color:#06260f">✓</div><h2>ติดตั้ง Android 17 เสร็จแล้ว</h2><p>เลือกเวอร์ชันนี้ตอนสร้างอุปกรณ์ได้เลย</p></div>
-<div class="btns" style="justify-content:center"><span class="btn p">ตกลง</span></div>
-</div></div></div>
+<div><p class="cap"><b>5 กำลังติดตั้ง</b> (sheet)</p><div class="win"><div class="hero"><div class="ic" style="color:#0a84ff">⬇</div><h2>กำลังติดตั้ง Android 17</h2><p>ดาวน์โหลดแล้ว 45% จาก 866 MB</p></div><div style="padding:0 28px 20px"><div class="prog"><i></i></div><div style="color:var(--sub);font-size:12px;text-align:center">เตรียม › <b style="color:#fff">ดาวน์โหลด</b> › แตกไฟล์</div><div style="text-align:right;margin-top:14px"><span class="btn">ยกเลิกการติดตั้ง</span></div></div></div>
+<p class="use"><code>ProgressView(value:total:)</code> แบบ linear ที่ระบบวาดเอง ข้อความขั้นตอนเป็น <code>Text</code> ธรรมดา</p></div>
 
-<div><p class="cap"><b>6 ติดตั้งไม่สำเร็จ</b></p>
-<div class="win"><div class="bar"><i></i><i></i><i></i></div><div class="body">
-<div class="hero"><div class="big" style="background:var(--orange);color:#2b1900">!</div><h2>ติดตั้ง Android 17 ไม่สำเร็จ</h2><p>การเชื่อมต่อหลุด เช็กอินเทอร์เน็ตแล้วลองใหม่<br>ไฟล์ที่โหลดค้างถูกลบแล้ว</p></div>
-<div class="btns" style="justify-content:center"><span class="btn">ปิด</span><span class="btn p">ลองใหม่</span></div>
-</div></div></div>
+<div><p class="cap"><b>6 ถามก่อนลบ และ ถามตอนออกจากแอป</b></p>
+<div class="alert"><h3>ลบ “POS 10in” ไหม</h3><p>app และข้อมูลในอุปกรณ์นี้จะหายถาวร กู้คืนไม่ได้</p><span class="btn d">ลบถาวร</span><span class="btn">ยกเลิก</span></div>
+<p class="use"><code>.alert</code> และ <code>NSAlert</code> ระบบวาดเองทั้งหมด ใช้อยู่แล้ว ไม่แก้</p></div>
 
-</div>
-<p class="note">ถ้าชอบทิศทางนี้ บอกได้ว่าจะแก้อะไร แล้วค่อยเขียนจริงใน SwiftUI ถ้าอยากให้ปรับหน้าอื่นด้วย (รายการอุปกรณ์ ฟอร์มสร้างเครื่อง เมนู) บอกได้เลย</p>
-</body></html>
+<div><p class="cap"><b>7 เมนูใน menu bar</b></p><div class="menu"><div class="hd">เปิดอยู่</div><div><span>● Pixel 9</span><span>›</span></div><div class="hd">ปิดอยู่</div><div><span>○ Huawei AGS6</span><span>›</span></div><hr><div><span>กำลังติดตั้ง Android 17  45%</span></div><hr><div><span>จัดการอุปกรณ์…</span></div><div><span>ติดตั้ง Android…</span></div><hr><div><span>ออกจาก EmuViewer</span><span class="s">⌘Q</span></div></div>
+<p class="use"><code>MenuBarExtra</code> แบบ <code>.menu</code> ระบบวาดเมนูเอง เป็นของที่ทำไว้แล้ว</p></div>
+
+</div></body></html>
