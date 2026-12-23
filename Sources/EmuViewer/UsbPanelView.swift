@@ -32,20 +32,23 @@ struct UsbPanelView: View {
         .frame(maxHeight: .infinity, alignment: .top)
     }
 
+    /// One card, with each name on the left and its value or button on the right.
     private var status: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                statusLabel
-                Spacer()
-                if plug.isBusy {
-                    Button("ถอดสาย") { plug.unplug() }
-                } else {
-                    Button("เสียบ \(plug.kind.title)") { plug.plug(serial: serial()) }
+            GroupBox {
+                VStack(spacing: 6) {
+                    row { statusLabel } value: { plugButton }
+                    Divider()
+                    row { Text("อุปกรณ์") } value: { value(plug.kind.deviceName) }
+                    Divider()
+                    switch plug.kind {
+                    case .arduino:
+                        row { Text("baud ที่ app ตั้ง") } value: { value(plug.baud.map(String.init) ?? "ยังไม่ตั้ง") }
+                    case .printer:
+                        row { Text("ปลายทาง") } value: { destination }
+                    }
                 }
-            }
-            LabeledContent("อุปกรณ์", value: plug.kind.deviceName)
-            if plug.kind == .arduino {
-                LabeledContent("baud ที่ app ตั้ง", value: plug.baud.map(String.init) ?? "ยังไม่ตั้ง")
+                .padding(4)
             }
             if case .failed(let message) = plug.state {
                 Text(message).font(.caption).foregroundStyle(.red).textSelection(.enabled)
@@ -54,6 +57,30 @@ struct UsbPanelView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+        }
+    }
+
+    private func row<Name: View, Value: View>(
+        @ViewBuilder _ name: () -> Name, @ViewBuilder value: () -> Value
+    ) -> some View {
+        HStack {
+            name()
+            Spacer()
+            value()
+        }
+        .frame(minHeight: 24)
+    }
+
+    private func value(_ text: String) -> some View {
+        Text(text).foregroundStyle(.secondary).textSelection(.enabled)
+    }
+
+    @ViewBuilder
+    private var plugButton: some View {
+        if plug.isBusy {
+            Button("ถอดสาย") { plug.unplug() }
+        } else {
+            Button(plug.kind == .arduino ? "เสียบ Arduino" : "เสียบเครื่องพิมพ์") { plug.plug(serial: serial()) }
         }
     }
 
@@ -74,17 +101,19 @@ struct UsbPanelView: View {
 
     @ViewBuilder
     private var arduino: some View {
-        List(plug.messages) { message in
-            HStack(alignment: .firstTextBaseline) {
-                Text(message.fromApp ? "app" : "Arduino")
-                    .foregroundStyle(.secondary)
-                    .frame(width: 52, alignment: .leading)
-                Text(message.text).textSelection(.enabled)
+        logBox(isEmpty: plug.messages.isEmpty, emptyText: "ยังไม่มีข้อความ") {
+            List(plug.messages) { message in
+                HStack(alignment: .firstTextBaseline) {
+                    Text(message.fromApp ? "app" : "Arduino")
+                        .foregroundStyle(.secondary)
+                        .frame(width: 52, alignment: .leading)
+                    Text(message.text).textSelection(.enabled)
+                }
+                .font(.system(size: 11, design: .monospaced))
+                .listRowSeparator(.hidden)
             }
-            .font(.system(size: 11, design: .monospaced))
+            .defaultScrollAnchor(.bottom)
         }
-        .listStyle(.bordered)
-        .defaultScrollAnchor(.bottom)
 
         HStack {
             Spacer()
@@ -92,12 +121,30 @@ struct UsbPanelView: View {
                 .disabled(plug.messages.isEmpty)
         }
         HStack {
-            TextField("ส่งให้ app…", text: $outgoing)
+            TextField("ส่งให้ app", text: $outgoing, prompt: Text("ส่งให้ app…"))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
                 .onSubmit(send)
             Button("ส่ง", action: send)
                 .disabled(outgoing.isEmpty)
         }
         .disabled(plug.state != .plugged)
+    }
+
+    /// The rounded box that fills the rest of the panel, the same shape as the card above it.
+    private func logBox<Content: View>(
+        isEmpty: Bool, emptyText: String, @ViewBuilder _ content: () -> Content
+    ) -> some View {
+        GroupBox {
+            content()
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+                .overlay {
+                    if isEmpty {
+                        Text(emptyText).foregroundStyle(.secondary)
+                    }
+                }
+        }
     }
 
     private func send() {
@@ -107,8 +154,7 @@ struct UsbPanelView: View {
 
     // MARK: Receipt printer
 
-    @ViewBuilder
-    private var printer: some View {
+    private var destination: some View {
         Picker("ปลายทาง", selection: $queue) {
             Text("เก็บดูอย่างเดียว").tag("")
             ForEach(queues, id: \.self) { name in
@@ -118,18 +164,20 @@ struct UsbPanelView: View {
                 Text("\(queue) (ไม่เจอ)").tag(queue)
             }
         }
+        .labelsHidden()
+        .fixedSize()
         .task { await loadQueues() }
+    }
+
+    @ViewBuilder
+    private var printer: some View {
         if let queuesProblem {
             Text(queuesProblem).font(.caption).foregroundStyle(.red)
         }
 
-        List(plug.jobs) { job in
-            jobRow(job)
-        }
-        .listStyle(.bordered)
-        .overlay {
-            if plug.jobs.isEmpty {
-                Text("ยังไม่มีงานพิมพ์").foregroundStyle(.secondary)
+        logBox(isEmpty: plug.jobs.isEmpty, emptyText: "ยังไม่มีงานพิมพ์") {
+            List(plug.jobs) { job in
+                jobRow(job)
             }
         }
 
