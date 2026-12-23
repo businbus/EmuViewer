@@ -5,6 +5,19 @@ import Foundation
 enum ScreenRotation: Int, CaseIterable, Sendable {
     case none, left, upsideDown, right
 
+    /// The turn that was last used for this device, so its window opens the same way again.
+    static func saved(for deviceID: String, in defaults: UserDefaults = .standard) -> ScreenRotation {
+        ScreenRotation(rawValue: defaults.integer(forKey: key(deviceID))) ?? .none
+    }
+
+    func save(for deviceID: String, in defaults: UserDefaults = .standard) {
+        defaults.set(rawValue, forKey: Self.key(deviceID))
+    }
+
+    private static func key(_ deviceID: String) -> String {
+        "screenRotation.\(deviceID)"
+    }
+
     var isSideways: Bool {
         self == .left || self == .right
     }

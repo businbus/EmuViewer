@@ -51,6 +51,9 @@ struct ViewerView: View {
             }
         }
         .task {
+            await restoreRotation()
+        }
+        .task {
             session.start()
             await SmoothnessTest.runIfRequested(on: session)
         }
@@ -125,8 +128,23 @@ struct ViewerView: View {
     /// Turns the picture, and gives the window the matching shape: a tall screen area becomes a wide one.
     private func turnScreen() {
         rotation = rotation.turnedLeft
-        guard let window = NSApp.keyWindow, let desktop = window.screen?.visibleFrame,
-              screenArea.width > 0, screenArea.height > 0 else {
+        rotation.save(for: device.id)
+        swapWindowShape()
+    }
+
+    /// Opens the window turned as it was last time.
+    private func restoreRotation() async {
+        rotation = ScreenRotation.saved(for: device.id)
+        try? await Task.sleep(nanoseconds: 400_000_000) // Gives SwiftUI time to lay out the window.
+        let isWideArea = screenArea.width > screenArea.height
+        if isWideArea != (shownScreenSize.width > shownScreenSize.height) {
+            swapWindowShape()
+        }
+    }
+
+    private func swapWindowShape() {
+        guard let window = NSApp.keyWindow, window.title == device.displayName,
+              let desktop = window.screen?.visibleFrame, screenArea.width > 0, screenArea.height > 0 else {
             return // Intentional no-op: the picture is still turned, inside the window as it is.
         }
         // Everything around the screen keeps its size: the title bar, the buttons and the panel.
@@ -311,9 +329,10 @@ struct ViewerView: View {
     /// As large as fits on the desktop, keeping the device's proportions.
     private var startingSize: CGSize {
         let desktop = NSScreen.main?.visibleFrame.size ?? CGSize(width: 1280, height: 800)
+        let screen = shownScreenSize
         let scale = min(
-            desktop.width * Self.desktopShare / CGFloat(device.screenWidth),
-            desktop.height * Self.desktopShare / CGFloat(device.screenHeight))
-        return CGSize(width: CGFloat(device.screenWidth) * scale, height: CGFloat(device.screenHeight) * scale)
+            desktop.width * Self.desktopShare / screen.width,
+            desktop.height * Self.desktopShare / screen.height)
+        return CGSize(width: screen.width * scale, height: screen.height * scale)
     }
 }

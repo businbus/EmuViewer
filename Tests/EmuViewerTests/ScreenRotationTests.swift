@@ -8,6 +8,16 @@ struct ScreenRotationTests {
         #expect(ScreenRotation.right.turnedLeft == .none)
     }
 
+    @Test func remembersTheTurnOfEachDevice() throws {
+        let defaults = try #require(UserDefaults(suiteName: "ScreenRotationTests"))
+        defer { defaults.removePersistentDomain(forName: "ScreenRotationTests") }
+
+        ScreenRotation.right.save(for: "tablet", in: defaults)
+
+        #expect(ScreenRotation.saved(for: "tablet", in: defaults) == .right)
+        #expect(ScreenRotation.saved(for: "phone", in: defaults) == .none)
+    }
+
     @Test func swapsTheShownSizeWhenSideways() {
         let size = CGSize(width: 800, height: 1280)
 
