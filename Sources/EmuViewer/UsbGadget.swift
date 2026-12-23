@@ -21,27 +21,6 @@ enum UsbGadgetKind: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    var demoAppName: String {
-        switch self {
-        case .arduino: "Serial Test"
-        case .printer: "Print Test"
-        }
-    }
-
-    var demoAppPackage: String {
-        switch self {
-        case .arduino: "local.emuviewer.serialtest"
-        case .printer: "local.emuviewer.printtest"
-        }
-    }
-
-    var demoAppFile: String {
-        switch self {
-        case .arduino: "serial-test.apk"
-        case .printer: "print-test.apk"
-        }
-    }
-
     /// The program that pretends to be the device, inside the emulator.
     var program: String {
         "fake_\(rawValue)"
@@ -50,6 +29,10 @@ enum UsbGadgetKind: String, CaseIterable, Identifiable, Sendable {
 
 /// Gets an emulator ready for a pretend USB device. Everything is forgotten when the emulator restarts.
 struct UsbGadgetSetup: Sendable {
+    /// One demo app tries both devices.
+    static let demoAppName = "Emu Test"
+    private static let demoAppPackage = "local.emuviewer.emutest"
+    private static let demoAppFile = "emu-test.apk"
     private static let guestFolder = "/data/local/tmp/"
     private static let shortTimeout: TimeInterval = 30
     private static let setupTimeout: TimeInterval = 90
@@ -79,9 +62,7 @@ struct UsbGadgetSetup: Sendable {
             ["shell", "sh", Self.guestFolder + Self.setupScript] + kinds.map(\.rawValue),
             failure: "เตรียม USB ในเครื่องไม่ได้", timeout: Self.setupTimeout)
         try await waitForAndroid()
-        for kind in kinds {
-            try await installDemoApp(kind)
-        }
+        try await installDemoApp()
     }
 
     /// The arguments for the program that stays running for as long as the device is plugged in.
@@ -89,15 +70,15 @@ struct UsbGadgetSetup: Sendable {
         ["-s", serial, "shell", "-T", Self.guestFolder + kind.program]
     }
 
-    /// Puts the demo app in the emulator if it is not there yet, so there is something to try the device with.
-    private func installDemoApp(_ kind: UsbGadgetKind) async throws {
-        let installed = try await adbRun(["shell", "pm", "list", "packages", kind.demoAppPackage]).output
-        guard !installed.contains("package:\(kind.demoAppPackage)") else {
+    /// Puts the demo app in the emulator if it is not there yet, so there is something to try the devices with.
+    private func installDemoApp() async throws {
+        let installed = try await adbRun(["shell", "pm", "list", "packages", Self.demoAppPackage]).output
+        guard !installed.contains("package:\(Self.demoAppPackage)") else {
             return // Intentional no-op: already there.
         }
         try await check(
-            ["install", files.appending(path: kind.demoAppFile).path],
-            failure: "ลง \(kind.demoAppName) ไม่ได้", timeout: Self.setupTimeout)
+            ["install", files.appending(path: Self.demoAppFile).path],
+            failure: "ลง \(Self.demoAppName) ไม่ได้", timeout: Self.setupTimeout)
     }
 
     private func becomeRoot() async throws {

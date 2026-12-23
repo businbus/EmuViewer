@@ -1,4 +1,4 @@
-package local.emuviewer.serialtest;
+package local.emuviewer.emutest;
 
 import android.hardware.usb.UsbDeviceConnection;
 import android.hardware.usb.UsbManager;

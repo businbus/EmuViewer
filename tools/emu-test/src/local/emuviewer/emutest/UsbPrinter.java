@@ -1,4 +1,4 @@
-package local.emuviewer.printtest;
+package local.emuviewer.emutest;
 
 import android.hardware.usb.UsbConstants;
 import android.hardware.usb.UsbDevice;

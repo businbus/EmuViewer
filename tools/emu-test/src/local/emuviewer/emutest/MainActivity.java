@@ -1,4 +1,4 @@
-package local.emuviewer.serialtest;
+package local.emuviewer.emutest;
 
 import android.app.Activity;
 import android.app.PendingIntent;
@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.graphics.Typeface;
 import android.hardware.usb.UsbManager;
 import android.os.Bundle;
 import android.view.KeyEvent;
@@ -21,12 +22,13 @@ import java.io.IOException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** A screen for trying a USB serial device: what arrives is listed, what you type is sent. */
+/** One screen for trying both devices: talk to a USB serial port and print on a USB receipt printer. */
 public class MainActivity extends Activity implements SerialLink.Listener {
-    private static final String ACTION_PERMISSION = "local.emuviewer.serialtest.PERMISSION";
+    private static final String SERIAL_PERMISSION = "local.emuviewer.emutest.SERIAL_PERMISSION";
+    private static final String PRINTER_PERMISSION = "local.emuviewer.emutest.PRINTER_PERMISSION";
     private static final int BAUD_RATE = 115200;
 
-    private final ExecutorService writer = Executors.newSingleThreadExecutor();
+    private final ExecutorService work = Executors.newSingleThreadExecutor();
     private final BroadcastReceiver permissionAnswer = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -34,24 +36,29 @@ public class MainActivity extends Activity implements SerialLink.Listener {
                 show("Permission denied");
                 return;
             }
-            connect();
+            if (SERIAL_PERMISSION.equals(intent.getAction())) {
+                connect();
+                return;
+            }
+            print();
         }
     };
 
     private UsbManager manager;
     private SerialLink link;
+    private EditText serialInput;
+    private EditText receiptInput;
     private TextView history;
     private ScrollView scroller;
-    private EditText input;
 
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         manager = getSystemService(UsbManager.class);
         setContentView(buildScreen());
-        input.requestFocus(); // Typing on the Mac keyboard works without tapping the field first.
-        registerReceiver(permissionAnswer, new IntentFilter(ACTION_PERMISSION));
-        connect();
+        IntentFilter answers = new IntentFilter(SERIAL_PERMISSION);
+        answers.addAction(PRINTER_PERMISSION);
+        registerReceiver(permissionAnswer, answers);
     }
 
     @Override
@@ -60,7 +67,7 @@ public class MainActivity extends Activity implements SerialLink.Listener {
         if (link != null) {
             link.close();
         }
-        writer.shutdown();
+        work.shutdown();
         super.onDestroy();
     }
 
@@ -78,20 +85,11 @@ public class MainActivity extends Activity implements SerialLink.Listener {
     }
 
     private View buildScreen() {
-        Button connectButton = new Button(this);
-        connectButton.setText("Connect");
-        connectButton.setOnClickListener(view -> connect());
-
-        history = new TextView(this);
-        history.setTextIsSelectable(true);
-        scroller = new ScrollView(this);
-        scroller.addView(history);
-
-        input = new EditText(this);
-        input.setHint("Text to send");
-        input.setSingleLine(true);
-        input.setImeOptions(EditorInfo.IME_ACTION_SEND);
-        input.setOnEditorActionListener((view, action, event) -> {
+        serialInput = new EditText(this);
+        serialInput.setHint("Text to send");
+        serialInput.setSingleLine(true);
+        serialInput.setImeOptions(EditorInfo.IME_ACTION_SEND);
+        serialInput.setOnEditorActionListener((view, action, event) -> {
             // A hardware Enter arrives twice, pressed and released. Send on the press only.
             if (event == null || event.getAction() == KeyEvent.ACTION_DOWN) {
                 sendTyped();
@@ -99,20 +97,46 @@ public class MainActivity extends Activity implements SerialLink.Listener {
             return true;
         });
 
-        Button sendButton = new Button(this);
-        sendButton.setText("Send");
-        sendButton.setOnClickListener(view -> sendTyped());
-
         LinearLayout sendRow = new LinearLayout(this);
-        sendRow.addView(input, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
-        sendRow.addView(sendButton);
+        sendRow.addView(serialInput, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1));
+        sendRow.addView(button("Send", this::sendTyped));
+
+        receiptInput = new EditText(this);
+        receiptInput.setText("EmuViewer print test\n1 x Coffee          55.00\nTOTAL               55.00");
+        receiptInput.setTypeface(Typeface.MONOSPACE);
+
+        history = new TextView(this);
+        history.setTextIsSelectable(true);
+        scroller = new ScrollView(this);
+        scroller.addView(history);
 
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
-        screen.addView(connectButton);
-        screen.addView(scroller, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
+        screen.setPadding(24, 16, 24, 16);
+        screen.addView(heading("Arduino (serial)"));
+        screen.addView(button("Connect", this::connect));
         screen.addView(sendRow);
+        screen.addView(heading("Receipt printer (USB class 7)"));
+        screen.addView(receiptInput);
+        screen.addView(button("Print", this::print));
+        screen.addView(heading("Log"));
+        screen.addView(scroller, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1));
         return screen;
+    }
+
+    private TextView heading(String text) {
+        TextView heading = new TextView(this);
+        heading.setText(text);
+        heading.setTextSize(18);
+        heading.setPadding(0, 24, 0, 8);
+        return heading;
+    }
+
+    private Button button(String text, Runnable action) {
+        Button button = new Button(this);
+        button.setText(text);
+        button.setOnClickListener(view -> action.run());
+        return button;
     }
 
     private void connect() {
@@ -126,8 +150,7 @@ public class MainActivity extends Activity implements SerialLink.Listener {
             return;
         }
         if (!manager.hasPermission(driver.getDevice())) {
-            Intent answer = new Intent(ACTION_PERMISSION).setPackage(getPackageName());
-            manager.requestPermission(driver.getDevice(), PendingIntent.getBroadcast(this, 0, answer, 0));
+            manager.requestPermission(driver.getDevice(), answerTo(SERIAL_PERMISSION));
             return;
         }
         try {
@@ -144,16 +167,41 @@ public class MainActivity extends Activity implements SerialLink.Listener {
             return;
         }
         SerialLink target = link;
-        String text = input.getText().toString();
-        input.setText("");
+        String text = serialInput.getText().toString();
+        serialInput.setText("");
         show("> " + text);
-        writer.execute(() -> {
+        work.execute(() -> {
             try {
                 target.send(text + "\n");
             } catch (IOException e) {
                 runOnUiThread(() -> show("Not sent: " + e.getMessage()));
             }
         });
+    }
+
+    private void print() {
+        UsbPrinter printer = UsbPrinter.find(manager);
+        if (printer == null) {
+            show("No USB printer. Plug it in, then tap Print.");
+            return;
+        }
+        if (!manager.hasPermission(printer.device)) {
+            manager.requestPermission(printer.device, answerTo(PRINTER_PERMISSION));
+            return;
+        }
+        String text = receiptInput.getText().toString();
+        work.execute(() -> {
+            try {
+                int sent = printer.print(manager, text);
+                runOnUiThread(() -> show("Printed: " + sent + " bytes"));
+            } catch (IOException e) {
+                runOnUiThread(() -> show("Not printed: " + e.getMessage()));
+            }
+        });
+    }
+
+    private PendingIntent answerTo(String action) {
+        return PendingIntent.getBroadcast(this, 0, new Intent(action).setPackage(getPackageName()), 0);
     }
 
     private void show(String line) {

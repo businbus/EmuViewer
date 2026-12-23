@@ -9,3 +9,4 @@ lib/
 xcuserdata/
 tools/fake-arduino/build/
 tools/fake-printer/build/
+tools/emu-test/build/

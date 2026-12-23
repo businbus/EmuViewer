@@ -25,11 +25,9 @@ for kind in arduino printer; do
 done
 cp tools/usb-setup.sh "$APP/Contents/Resources/usb/"
 
-# The demo apps that are installed in the emulator when a pretend device is plugged in.
-./tools/fake-arduino/test-app/run.sh --build-only
-./tools/fake-printer/test-app/run.sh --build-only
-cp tools/fake-arduino/build/test-app/serial-test.apk tools/fake-printer/build/test-app/print-test.apk \
-    "$APP/Contents/Resources/usb/"
+# The demo app that is installed in the emulator when a pretend device is plugged in.
+./tools/emu-test/run.sh --build-only
+cp tools/emu-test/build/emu-test.apk "$APP/Contents/Resources/usb/"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
