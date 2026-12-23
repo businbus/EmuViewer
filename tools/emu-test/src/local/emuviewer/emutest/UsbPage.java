@@ -8,10 +8,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
-import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 /** What the two pages share: a log at the bottom and asking Android for permission to use a device. */
@@ -21,7 +19,6 @@ abstract class UsbPage extends LinearLayout {
     private final String permissionAction;
     private final BroadcastReceiver permissionAnswer;
     private final TextView history;
-    private final ScrollView scroller;
     private Runnable afterPermission;
 
     UsbPage(Activity activity, String name) {
@@ -30,7 +27,6 @@ abstract class UsbPage extends LinearLayout {
         this.manager = activity.getSystemService(UsbManager.class);
         this.permissionAction = activity.getPackageName() + ".PERMISSION_" + name;
         this.history = new TextView(activity);
-        this.scroller = new ScrollView(activity);
         this.permissionAnswer = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
@@ -44,14 +40,13 @@ abstract class UsbPage extends LinearLayout {
         setOrientation(VERTICAL);
         setPadding(24, 16, 24, 16);
         history.setTextIsSelectable(true);
-        scroller.addView(history);
         activity.registerReceiver(permissionAnswer, new IntentFilter(permissionAction));
     }
 
     /** Puts the log under everything the page has added so far. */
     final void addLog() {
         addView(button("Clear log", () -> history.setText("")));
-        addView(scroller, new LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+        addView(history);
     }
 
     /** Runs the action now if the device may be used, otherwise after the user allows it. */
@@ -74,7 +69,6 @@ abstract class UsbPage extends LinearLayout {
 
     final void show(String line) {
         history.append(line + "\n");
-        scroller.post(() -> scroller.fullScroll(View.FOCUS_DOWN));
     }
 
     void close() {

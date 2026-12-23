@@ -1,6 +1,7 @@
 package local.emuviewer.emutest;
 
 import android.content.Context;
+import android.hardware.usb.UsbConstants;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
 import android.widget.Button;
@@ -13,7 +14,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
 
-/** A Scan button and the USB devices it found that fit one page. The user picks one of them. */
+/** A Scan button and every USB device that is plugged in. The user picks one of those this page can use. */
 final class DeviceScanner extends LinearLayout {
     private final UsbManager manager;
     private final Predicate<UsbDevice> wanted;
@@ -21,7 +22,7 @@ final class DeviceScanner extends LinearLayout {
     private final RadioGroup choices;
     private final List<UsbDevice> found = new ArrayList<>();
 
-    /** @param wanted how this page recognizes its device. */
+    /** @param wanted how this page recognizes a device it can use. */
     DeviceScanner(Context context, String rule, Predicate<UsbDevice> wanted) {
         super(context);
         this.manager = context.getSystemService(UsbManager.class);
@@ -46,42 +47,64 @@ final class DeviceScanner extends LinearLayout {
 
     void scan() {
         found.clear();
+        choices.clearCheck();
         choices.removeAllViews();
+        int usable = 0;
         for (UsbDevice device : manager.getDeviceList().values()) {
-            if (wanted.test(device)) {
-                add(device);
+            boolean fits = wanted.test(device);
+            RadioButton choice = add(device, fits);
+            if (!fits) {
+                continue;
+            }
+            usable++;
+            if (usable == 1) {
+                choices.check(choice.getId());
             }
         }
-        int all = manager.getDeviceList().size();
-        summary.setText("Found " + found.size() + " of " + all + " USB device(s)");
-        if (!found.isEmpty()) {
-            choices.check(0);
-        }
+        summary.setText(found.size() + " USB device(s) plugged in, " + usable + " usable on this page");
     }
 
     /** The chosen device as it is now, or null when nothing is chosen or it has been unplugged since the scan. */
     UsbDevice selected() {
-        int index = choices.getCheckedRadioButtonId();
+        int index = choices.getCheckedRadioButtonId() - 1;
         if (index < 0 || index >= found.size()) {
             return null;
         }
         return manager.getDeviceList().get(found.get(index).getDeviceName());
     }
 
-    private void add(UsbDevice device) {
+    private RadioButton add(UsbDevice device, boolean fits) {
         RadioButton choice = new RadioButton(getContext());
-        choice.setId(found.size()); // The id is the position in the list.
-        choice.setText(describe(device));
+        choice.setId(found.size() + 1); // One more than the position in the list, because 0 is not a safe id.
+        choice.setText(describe(device) + (fits ? "" : "\n(not for this page)"));
+        choice.setEnabled(fits);
         found.add(device);
         choices.addView(choice);
+        return choice;
     }
 
     private static String describe(UsbDevice device) {
-        StringBuilder classes = new StringBuilder();
+        StringBuilder text = new StringBuilder(String.format(Locale.US, "%s  (%04x:%04x)",
+                device.getProductName(), device.getVendorId(), device.getProductId()));
+        text.append("\nmade by ").append(device.getManufacturerName());
         for (int i = 0; i < device.getInterfaceCount(); i++) {
-            classes.append(i == 0 ? "" : ", ").append(device.getInterface(i).getInterfaceClass());
+            int kind = device.getInterface(i).getInterfaceClass();
+            text.append("\n  interface ").append(i).append(": ").append(className(kind)).append(" (class ").append(kind).append(")");
         }
-        return String.format(Locale.US, "%s  (%04x:%04x)\ninterface class: %s",
-                device.getProductName(), device.getVendorId(), device.getProductId(), classes);
+        return text.toString();
+    }
+
+    private static String className(int kind) {
+        switch (kind) {
+            case UsbConstants.USB_CLASS_COMM: return "serial control";
+            case UsbConstants.USB_CLASS_CDC_DATA: return "serial data";
+            case UsbConstants.USB_CLASS_PRINTER: return "printer";
+            case UsbConstants.USB_CLASS_HID: return "keyboard, mouse or other input";
+            case UsbConstants.USB_CLASS_MASS_STORAGE: return "storage";
+            case UsbConstants.USB_CLASS_AUDIO: return "audio";
+            case UsbConstants.USB_CLASS_VIDEO: return "camera";
+            case UsbConstants.USB_CLASS_HUB: return "hub";
+            default: return "other";
+        }
     }
 }
