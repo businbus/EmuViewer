@@ -59,3 +59,10 @@ struct PanelResizeHandleTests {
         #expect(PanelResizeHandle.width(from: 300, draggedBy: -999) == PanelResizeHandle.widths.upperBound)
     }
 }
+
+struct ReceiptPreviewTests {
+    @Test func shrinksThePaperToFitButNeverEnlargesIt() {
+        #expect(ReceiptPreview.scale(fitting: 192) == 0.5)
+        #expect(ReceiptPreview.scale(fitting: 900) == 1)
+    }
+}

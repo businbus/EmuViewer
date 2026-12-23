@@ -10,6 +10,8 @@ struct UsbPanelView: View {
     @State private var queues: [String] = []
     @State private var queuesProblem: String?
     @State private var outgoing = ""
+    /// How small the receipt paper is drawn to fit the panel.
+    @State private var paperScale: CGFloat = 1
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -194,6 +196,8 @@ struct UsbPanelView: View {
                 jobRow(job)
             }
         }
+        // Measured around the list, not inside a row, so the paper's size cannot feed back into the list.
+        .onGeometryChange(for: CGFloat.self, of: \.size.width) { paperScale = ReceiptPreview.scale(fitting: $0) }
 
         HStack {
             Spacer()
@@ -214,7 +218,8 @@ struct UsbPanelView: View {
                     .disabled(queue.isEmpty)
             }
             Text(deliveryText(job)).font(.caption).foregroundStyle(deliveryColor(job))
-            ReceiptPreview(blocks: job.blocks)
+            ReceiptPreview(blocks: job.blocks, scale: paperScale)
+                .frame(maxWidth: .infinity)
         }
     }
 
@@ -244,18 +249,31 @@ struct UsbPanelView: View {
     }
 }
 
-/// The paper of one job: black on white, whatever the look of the app.
+/// The paper of one job, drawn as an 80 mm roll: black on white, whatever the look of the app. One point is
+/// two printer dots at full size. Everything on the paper shrinks together, so lines never break differently.
 struct ReceiptPreview: View {
+    private static let paperWidth: CGFloat = 320 // 80 mm at 8 dots per mm.
+    private static let printWidth: CGFloat = 288 // The 576 dots that the head can reach.
+    private static let columnWidth: CGFloat = 6 // The printer's normal letters are 12 dots wide: 48 in a line.
+    private static let lineHeight: CGFloat = 15 // The printer's normal line spacing of 30 dots.
+    private static let roomAroundPaper: CGFloat = 32 // The list's margins and its scroll bar.
+    /// How wide the Mac draws one letter of its fixed width font, for each point of font size.
+    private static let letterShare = ("0" as NSString).size(
+        withAttributes: [.font: NSFont.monospacedSystemFont(ofSize: 100, weight: .regular)]).width / 100
+
     let blocks: [ReceiptBlock]
+    let scale: CGFloat
+
+    static func scale(fitting width: CGFloat) -> CGFloat {
+        min(max((width - roomAroundPaper) / paperWidth, 0.1), 1)
+    }
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 switch block {
                 case .text(let text):
-                    Text(text.isEmpty ? " " : text)
-                        .font(.system(size: 10, design: .monospaced))
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    line(text)
                 case .image(let widthBytes, let height, let bits):
                     picture(widthBytes: widthBytes, height: height, bits: bits)
                 case .cut:
@@ -263,22 +281,31 @@ struct ReceiptPreview: View {
                 }
             }
         }
+        .frame(width: Self.printWidth * scale, alignment: .leading)
         .foregroundStyle(.black)
-        .padding(8)
-        .frame(maxWidth: .infinity)
+        .padding(.horizontal, (Self.paperWidth - Self.printWidth) / 2 * scale)
+        .padding(.vertical, 8)
         .background(.white)
+    }
+
+    private func line(_ text: String) -> some View {
+        // Slightly under, so that rounding never breaks a full line of 48 letters.
+        let fontSize = Self.columnWidth / Self.letterShare * scale * 0.99
+        return Text(text.isEmpty ? " " : text)
+            .font(.system(size: fontSize, design: .monospaced))
+            .frame(minHeight: Self.lineHeight * scale, alignment: .leading)
     }
 
     @ViewBuilder
     private func picture(widthBytes: Int, height: Int, bits: Data) -> some View {
         if let image = Self.image(widthBytes: widthBytes, height: height, bits: bits) {
+            let dots = CGFloat(widthBytes * 8)
+            let width = min(dots / 2, Self.printWidth) * scale
             Image(decorative: image, scale: 1)
                 .resizable()
-                .aspectRatio(contentMode: .fit)
-                .frame(maxWidth: CGFloat(widthBytes * 8))
+                .frame(width: width, height: width * CGFloat(height) / dots)
         }
     }
-
     private static func image(widthBytes: Int, height: Int, bits: Data) -> CGImage? {
         guard let provider = CGDataProvider(data: bits as CFData) else {
             return nil
