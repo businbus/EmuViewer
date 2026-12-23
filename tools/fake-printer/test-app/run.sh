@@ -3,7 +3,7 @@
 set -e
 cd "${0:A:h}"
 SERIAL="${1:-emulator-5554}"
-[[ "$SERIAL" == emulator-* ]] || { echo "Emulators only, not $SERIAL" >&2; exit 1; }
+[[ "$SERIAL" == emulator-* || "$SERIAL" == --build-only ]] || { echo "Emulators only, not $SERIAL" >&2; exit 1; }
 SDK="$HOME/Library/Android/sdk"
 export JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home"
 TOOLS=("$SDK"/build-tools/*(nOn[1]))
@@ -19,6 +19,8 @@ mkdir -p "$BUILD/classes" "$BUILD/dex"
 "${TOOLS[1]}/zipalign" -f 4 "$BUILD/unsigned.apk" "$BUILD/aligned.apk"
 "${TOOLS[1]}/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android \
     --out "$BUILD/print-test.apk" "$BUILD/aligned.apk"
+
+[[ "$SERIAL" == --build-only ]] && exit 0
 
 "$SDK/platform-tools/adb" -s "$SERIAL" install -r "$BUILD/print-test.apk"
 "$SDK/platform-tools/adb" -s "$SERIAL" shell am start -n local.emuviewer.printtest/.MainActivity

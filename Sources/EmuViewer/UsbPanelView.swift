@@ -57,7 +57,7 @@ struct UsbPanelView: View {
             if case .failed(let message) = plug.state {
                 Text(message).font(.caption).foregroundStyle(.red).textSelection(.enabled)
             } else if plug.devices.isEmpty {
-                Text("การเสียบครั้งแรก บริการของ Android จะรีสตาร์ท และ app ที่เปิดอยู่จะถูกปิด")
+                Text("การเสียบครั้งแรก บริการของ Android จะรีสตาร์ท และ app ที่เปิดอยู่จะถูกปิด แล้วจะลง \(plug.kind.demoAppName) ไว้ให้ลอง")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
