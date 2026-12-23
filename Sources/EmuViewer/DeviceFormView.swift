@@ -170,6 +170,11 @@ struct DeviceFormView: View {
             }
             Button("ติดตั้งเพิ่ม…", action: onInstallMore)
                 .help("ติดตั้ง Android เวอร์ชันอื่นจาก Google")
+            if androids.first(where: { $0.id == androidID })?.hasGooglePlay == true {
+                Text("มี Google Play ใช้เครื่องพิมพ์และ Arduino จำลองไม่ได้")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         case .edit(_, let details):
             LabeledContent("Android", value: AndroidRelease.name(api: details.androidAPI))
                 .help(Self.lockedReason)

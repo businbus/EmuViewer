@@ -1,0 +1,102 @@
+import Foundation
+
+/// The pretend USB devices that can be plugged into an emulator, one at a time.
+enum UsbGadgetKind: String, CaseIterable, Identifiable, Sendable {
+    case arduino
+    case printer
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .arduino: "Arduino"
+        case .printer: "เครื่องพิมพ์"
+        }
+    }
+
+    var deviceName: String {
+        switch self {
+        case .arduino: "Arduino Uno"
+        case .printer: "POS-80 (ESC/POS)"
+        }
+    }
+
+    /// The program that pretends to be the device, inside the emulator.
+    var program: String {
+        "fake_\(rawValue)"
+    }
+
+    /// The script that gets the emulator ready for that program.
+    var setupScript: String {
+        "\(rawValue)-setup.sh"
+    }
+}
+
+/// Gets an emulator ready for a pretend USB device. Everything is forgotten when the emulator restarts.
+struct UsbGadgetSetup: Sendable {
+    private static let guestFolder = "/data/local/tmp/"
+    private static let shortTimeout: TimeInterval = 30
+    private static let setupTimeout: TimeInterval = 90
+    private static let bootAttempts = 90
+
+    let adb: URL
+    let serial: String
+    /// The folder in the app that holds the programs and scripts. build-swift.sh fills it.
+    let files: URL
+
+    static var bundledFiles: URL {
+        (Bundle.main.resourceURL ?? Bundle.main.bundleURL).appending(path: "usb")
+    }
+
+    func prepare(_ kind: UsbGadgetKind) async throws {
+        let program = files.appending(path: kind.program)
+        guard FileManager.default.fileExists(atPath: program.path) else {
+            throw AppError("แอปนี้ไม่มีโปรแกรม \(kind.program) มาด้วย build ใหม่ด้วย build-swift.sh บนเครื่องที่มี NDK")
+        }
+        try await becomeRoot()
+        let script = files.appending(path: kind.setupScript)
+        try await check(["push", program.path, script.path, Self.guestFolder], failure: "ส่งโปรแกรมเข้าเครื่องไม่ได้")
+        try await check(
+            ["shell", "sh", Self.guestFolder + kind.setupScript],
+            failure: "เตรียม USB ในเครื่องไม่ได้", timeout: Self.setupTimeout)
+        try await waitForAndroid()
+    }
+
+    /// The arguments for the program that stays running for as long as the device is plugged in.
+    func programArguments(_ kind: UsbGadgetKind) -> [String] {
+        ["-s", serial, "shell", "-T", Self.guestFolder + kind.program]
+    }
+
+    private func becomeRoot() async throws {
+        _ = try await adbRun(["root"])
+        try await check(["wait-for-device"], failure: "เครื่องไม่ตอบหลังจากเปิด adb แบบ root")
+        let user = try await adbRun(["shell", "id", "-u"]).output.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard user == "0" else {
+            throw AppError("เครื่องนี้ใช้อุปกรณ์จำลองไม่ได้ เพราะ image แบบ Google Play ไม่ให้สิทธิ์ root")
+        }
+    }
+
+    /// The setup script restarts Android's services the first time, so this waits until they are back.
+    private func waitForAndroid() async throws {
+        for _ in 0..<Self.bootAttempts {
+            try Task.checkCancellation()
+            let booted = try await adbRun(["shell", "getprop", "sys.boot_completed"]).output
+            if booted.trimmingCharacters(in: .whitespacesAndNewlines) == "1" {
+                return
+            }
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+        }
+        throw AppError("Android ยังไม่กลับมาหลังจากรีสตาร์ทบริการ")
+    }
+
+    private func check(_ arguments: [String], failure: String, timeout: TimeInterval = shortTimeout) async throws {
+        let result = try await adbRun(arguments, timeout: timeout)
+        guard result.status == 0 else {
+            throw AppError("\(failure): \(result.output.trimmingCharacters(in: .whitespacesAndNewlines))")
+        }
+    }
+
+    private func adbRun(_ arguments: [String], timeout: TimeInterval = shortTimeout) async throws -> CommandResult {
+        try await CommandRunner.run(adb, ["-s", serial] + arguments, timeout: timeout)
+    }
+}

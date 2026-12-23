@@ -1,0 +1,230 @@
+import SwiftUI
+
+/// The panel on the right of a device window that plugs a pretend USB device into the emulator.
+struct UsbPanelView: View {
+    @Bindable var plug: UsbPlug
+    /// The adb name of this emulator. Asked when plugging, because it is not known while the device starts.
+    let serial: () -> String?
+
+    @AppStorage(UsbPlug.printerQueueKey) private var queue = ""
+    @State private var queues: [String] = []
+    @State private var queuesProblem: String?
+    @State private var outgoing = ""
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Picker("อุปกรณ์ USB จำลอง", selection: $plug.kind) {
+                ForEach(UsbGadgetKind.allCases) { kind in
+                    Text(kind.title).tag(kind)
+                }
+            }
+            .pickerStyle(.segmented)
+            .labelsHidden()
+            .disabled(plug.isBusy)
+
+            status
+            switch plug.kind {
+            case .arduino: arduino
+            case .printer: printer
+            }
+        }
+        .padding(12)
+        .frame(maxHeight: .infinity, alignment: .top)
+    }
+
+    private var status: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                statusLabel
+                Spacer()
+                if plug.isBusy {
+                    Button("ถอดสาย") { plug.unplug() }
+                } else {
+                    Button("เสียบ \(plug.kind.title)") { plug.plug(serial: serial()) }
+                }
+            }
+            LabeledContent("อุปกรณ์", value: plug.kind.deviceName)
+            if plug.kind == .arduino {
+                LabeledContent("baud ที่ app ตั้ง", value: plug.baud.map(String.init) ?? "ยังไม่ตั้ง")
+            }
+            if case .failed(let message) = plug.state {
+                Text(message).font(.caption).foregroundStyle(.red).textSelection(.enabled)
+            } else if !plug.isBusy {
+                Text("การเสียบครั้งแรก บริการของ Android จะรีสตาร์ท และ app ที่เปิดอยู่จะถูกปิด")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var statusLabel: some View {
+        switch plug.state {
+        case .plugged:
+            Label("เสียบอยู่", systemImage: "circle.fill").foregroundStyle(.green)
+        case .plugging:
+            ProgressView().controlSize(.small)
+            Text("กำลังเสียบ…")
+        case .unplugged, .failed:
+            Label("ไม่ได้เสียบ", systemImage: "circle").foregroundStyle(.secondary)
+        }
+    }
+
+    // MARK: Arduino
+
+    @ViewBuilder
+    private var arduino: some View {
+        List(plug.messages) { message in
+            HStack(alignment: .firstTextBaseline) {
+                Text(message.fromApp ? "app" : "Arduino")
+                    .foregroundStyle(.secondary)
+                    .frame(width: 52, alignment: .leading)
+                Text(message.text).textSelection(.enabled)
+            }
+            .font(.system(size: 11, design: .monospaced))
+        }
+        .listStyle(.bordered)
+        .defaultScrollAnchor(.bottom)
+
+        HStack {
+            Spacer()
+            Button("ล้างข้อความ") { plug.clearMessages() }
+                .disabled(plug.messages.isEmpty)
+        }
+        HStack {
+            TextField("ส่งให้ app…", text: $outgoing)
+                .onSubmit(send)
+            Button("ส่ง", action: send)
+                .disabled(outgoing.isEmpty)
+        }
+        .disabled(plug.state != .plugged)
+    }
+
+    private func send() {
+        plug.send(outgoing)
+        outgoing = ""
+    }
+
+    // MARK: Receipt printer
+
+    @ViewBuilder
+    private var printer: some View {
+        Picker("ปลายทาง", selection: $queue) {
+            Text("เก็บดูอย่างเดียว").tag("")
+            ForEach(queues, id: \.self) { name in
+                Text(name).tag(name)
+            }
+            if !queue.isEmpty, !queues.contains(queue) {
+                Text("\(queue) (ไม่เจอ)").tag(queue)
+            }
+        }
+        .task { await loadQueues() }
+        if let queuesProblem {
+            Text(queuesProblem).font(.caption).foregroundStyle(.red)
+        }
+
+        List(plug.jobs) { job in
+            jobRow(job)
+        }
+        .listStyle(.bordered)
+        .overlay {
+            if plug.jobs.isEmpty {
+                Text("ยังไม่มีงานพิมพ์").foregroundStyle(.secondary)
+            }
+        }
+
+        HStack {
+            Spacer()
+            Button("ล้างรายการ") { plug.clearJobs() }
+                .disabled(plug.jobs.isEmpty)
+        }
+    }
+
+    private func jobRow(_ job: PrintJob) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack {
+                Text("งานที่ \(job.number)").fontWeight(.semibold)
+                Text(job.date, format: .dateTime.hour().minute().second()).foregroundStyle(.secondary)
+                Spacer()
+                Button("พิมพ์ซ้ำ", systemImage: "printer") { plug.printAgain(job.id, on: queue) }
+                    .labelStyle(.iconOnly)
+                    .help(queue.isEmpty ? "เลือกเครื่องพิมพ์ที่ปลายทางก่อน" : "พิมพ์ซ้ำที่ \(queue)")
+                    .disabled(queue.isEmpty)
+            }
+            Text(deliveryText(job)).font(.caption).foregroundStyle(deliveryColor(job))
+            ReceiptPreview(blocks: job.blocks)
+        }
+    }
+
+    private func deliveryText(_ job: PrintJob) -> String {
+        switch job.delivery {
+        case .keptOnly: "เก็บไว้ \(job.data.count) byte"
+        case .sending(let queue): "กำลังส่งไป \(queue)…"
+        case .queued(let queue): "ส่งเข้าคิว \(queue) แล้ว"
+        case .failed(let reason): "ส่งไม่ได้: \(reason)"
+        }
+    }
+
+    private func deliveryColor(_ job: PrintJob) -> Color {
+        if case .failed = job.delivery {
+            return .red
+        }
+        return .secondary
+    }
+
+    private func loadQueues() async {
+        do {
+            queues = try await MacPrinters.queues()
+            queuesProblem = nil
+        } catch {
+            queuesProblem = "อ่านรายชื่อเครื่องพิมพ์ของ Mac ไม่ได้: \(error.localizedDescription)"
+        }
+    }
+}
+
+/// The paper of one job: black on white, whatever the look of the app.
+struct ReceiptPreview: View {
+    let blocks: [ReceiptBlock]
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                switch block {
+                case .text(let text):
+                    Text(text.isEmpty ? " " : text)
+                        .font(.system(size: 10, design: .monospaced))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                case .image(let widthBytes, let height, let bits):
+                    picture(widthBytes: widthBytes, height: height, bits: bits)
+                case .cut:
+                    Divider().padding(.vertical, 4)
+                }
+            }
+        }
+        .foregroundStyle(.black)
+        .padding(8)
+        .frame(maxWidth: .infinity)
+        .background(.white)
+    }
+
+    @ViewBuilder
+    private func picture(widthBytes: Int, height: Int, bits: Data) -> some View {
+        if let image = Self.image(widthBytes: widthBytes, height: height, bits: bits) {
+            Image(decorative: image, scale: 1)
+                .resizable()
+                .aspectRatio(contentMode: .fit)
+                .frame(maxWidth: CGFloat(widthBytes * 8))
+        }
+    }
+
+    private static func image(widthBytes: Int, height: Int, bits: Data) -> CGImage? {
+        guard let provider = CGDataProvider(data: bits as CFData) else {
+            return nil
+        }
+        return CGImage(
+            width: widthBytes * 8, height: height, bitsPerComponent: 1, bitsPerPixel: 1, bytesPerRow: widthBytes,
+            space: CGColorSpaceCreateDeviceGray(), bitmapInfo: CGBitmapInfo(rawValue: 0), provider: provider,
+            decode: [1, 0], // 1 is black on a receipt.
+            shouldInterpolate: true, intent: .defaultIntent)
+    }
+}

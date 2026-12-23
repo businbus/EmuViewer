@@ -4,6 +4,7 @@ import SwiftUI
 /// The window of one emulator: its screen with Back, Home and Recent buttons below it.
 struct ViewerView: View {
     private static let desktopShare = 0.88
+    private static let usbPanelWidth: CGFloat = 300
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openWindow) private var openWindow
@@ -11,6 +12,10 @@ struct ViewerView: View {
     let sessions: EmulatorSessions
     @State private var apk = ApkInstaller()
     @State private var isDropTargeted = false
+    @State private var usb = UsbPlug()
+    @State private var isShowingUsb = false
+    /// How much the window was widened for the panel, to take back when it closes.
+    @State private var addedWidth: CGFloat = 0
 
     private var device: VirtualDevice { session.device }
 
@@ -25,6 +30,10 @@ struct ViewerView: View {
             Divider()
             controls
         }
+        .inspector(isPresented: $isShowingUsb) {
+            UsbPanelView(plug: usb, serial: { adbSerial })
+                .inspectorColumnWidth(min: 260, ideal: Self.usbPanelWidth, max: 420)
+        }
         .navigationTitle(device.displayName)
         .toolbar {
             ToolbarItem(placement: .automatic) { framesPerSecond }
@@ -33,10 +42,17 @@ struct ViewerView: View {
                     openWindow(value: LogcatRequest(deviceID: device.id, title: device.displayName))
                 }
             }
+            ToolbarItem(placement: .automatic) {
+                Toggle("อุปกรณ์ USB จำลอง", systemImage: "powerplug", isOn: $isShowingUsb)
+                    .help("Arduino และเครื่องพิมพ์จำลอง")
+            }
         }
         .task {
             session.start()
             await SmoothnessTest.runIfRequested(on: session)
+        }
+        .onChange(of: isShowingUsb) { _, shown in
+            resizeForUsbPanel(shown: shown)
         }
         .onChange(of: isStopped) { _, stopped in
             if stopped {
@@ -49,7 +65,37 @@ struct ViewerView: View {
             Text(failureMessage)
         }
         .onDisappear {
+            usb.unplug()
             Task { await sessions.close(session) }
+        }
+    }
+
+    private var adbSerial: String? {
+        EmulatorProcess.runningEmulators().first { $0.deviceID == device.id }?.adbSerial
+    }
+
+    /// Widens the window for the panel so the device's screen keeps its size. macOS sometimes does this itself,
+    /// so this only acts if the width did not change.
+    private func resizeForUsbPanel(shown: Bool) {
+        guard let window = NSApp.keyWindow, let desktop = window.screen?.visibleFrame else {
+            return // Intentional no-op: the panel then shares the window as it is.
+        }
+        let widthBefore = window.frame.width
+        Task {
+            try? await Task.sleep(nanoseconds: 400_000_000) // Gives SwiftUI time to lay out the panel.
+            var frame = window.frame
+            guard frame.width == widthBefore else {
+                return // Intentional no-op: macOS already resized the window.
+            }
+            if shown {
+                addedWidth = min(Self.usbPanelWidth, desktop.width - frame.width)
+                frame.size.width += addedWidth
+                frame.origin.x = min(frame.origin.x, desktop.maxX - frame.width)
+            } else {
+                frame.size.width -= addedWidth
+                addedWidth = 0
+            }
+            window.setFrame(frame, display: true, animate: true)
         }
     }
 
@@ -59,7 +105,7 @@ struct ViewerView: View {
         guard isViewing, !apk.isInstalling else {
             return false // A device that is still starting, or busy with an install, takes no files.
         }
-        let serial = EmulatorProcess.runningEmulators().first { $0.deviceID == device.id }?.adbSerial
+        let serial = adbSerial
         Task { await apk.install(urls, serial: serial) }
         return true
     }

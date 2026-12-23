@@ -12,6 +12,19 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 cp .build/release/EmuViewer "$APP/Contents/MacOS/EmuViewer"
 
+# The pretend USB devices run inside the emulator, so they are built for Android with the NDK.
+SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+CLANG=("$SDK"/ndk/*/toolchains/llvm/prebuilt/darwin-x86_64/bin/aarch64-linux-android29-clang(NnOn[1]))
+if (( ! ${#CLANG} )); then
+    echo "No Android NDK in $SDK/ndk. Install one with the SDK Manager." >&2
+    exit 1
+fi
+mkdir -p "$APP/Contents/Resources/usb"
+for kind in arduino printer; do
+    "$CLANG[1]" -Wall -Wextra -O2 -pthread -o "$APP/Contents/Resources/usb/fake_$kind" "tools/fake-$kind/fake_$kind.c"
+    cp "tools/fake-$kind/guest-setup.sh" "$APP/Contents/Resources/usb/$kind-setup.sh"
+done
+
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
