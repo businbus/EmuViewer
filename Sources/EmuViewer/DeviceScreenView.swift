@@ -5,13 +5,14 @@ import SwiftUI
 struct DeviceScreen: NSViewRepresentable {
     let renderer: ScreenRenderer
     let input: DeviceInput
+    var rotation = ScreenRotation.none
 
     func makeNSView(context: Context) -> DeviceScreenView {
         DeviceScreenView(renderer: renderer, input: input)
     }
 
     func updateNSView(_ view: DeviceScreenView, context: Context) {
-        // Intentional no-op: the renderer updates the picture by itself.
+        view.rotation = rotation // The renderer updates the picture by itself.
     }
 }
 
@@ -32,6 +33,13 @@ final class DeviceScreenView: NSView {
 
     private let renderer: ScreenRenderer
     private let input: DeviceInput
+    var rotation = ScreenRotation.none {
+        didSet {
+            if rotation != oldValue {
+                renderer.turn(to: rotation)
+            }
+        }
+    }
     private lazy var scrollFinger = ScrollFinger { [weak self] point, pressed in
         self?.touch(point, pressed: pressed)
     }
@@ -122,8 +130,10 @@ final class DeviceScreenView: NSView {
         guard bounds.width > 0, bounds.height > 0 else {
             return // Intentional no-op: there is no screen to touch yet.
         }
-        let x = point.x / bounds.width * CGFloat(renderer.pictureWidth)
-        let y = point.y / bounds.height * CGFloat(renderer.pictureHeight)
+        let inWindow = CGPoint(x: point.x / bounds.width, y: point.y / bounds.height)
+        let inPicture = rotation.picturePoint(under: inWindow)
+        let x = inPicture.x * CGFloat(renderer.pictureWidth)
+        let y = inPicture.y * CGFloat(renderer.pictureHeight)
         input.touch(
             x: min(max(Int(x), 0), renderer.pictureWidth - 1),
             y: min(max(Int(y), 0), renderer.pictureHeight - 1),

@@ -17,6 +17,9 @@ struct ViewerView: View {
     /// How much the window was widened for the panel, to take back when it closes.
     @State private var addedWidth: CGFloat = 0
     @State private var panelWidth = Self.usbPanelWidth
+    @State private var rotation = ScreenRotation.none
+    /// The space the device's screen has now, so turning it can swap the window's shape.
+    @State private var screenArea = CGSize.zero
 
     private var device: VirtualDevice { session.device }
 
@@ -33,6 +36,10 @@ struct ViewerView: View {
         .navigationTitle(device.displayName)
         .toolbar {
             ToolbarItem(placement: .automatic) { framesPerSecond }
+            ToolbarItem(placement: .automatic) {
+                Button("หมุนจอ", systemImage: "rotate.left", action: turnScreen)
+                    .help("หมุนภาพไปทางซ้าย 90°")
+            }
             ToolbarItem(placement: .automatic) {
                 Button("Logcat", systemImage: "text.alignleft") {
                     openWindow(value: LogcatRequest(deviceID: device.id, title: device.displayName))
@@ -76,6 +83,7 @@ struct ViewerView: View {
                 .frame(
                     minWidth: 200, idealWidth: startingSize.width, maxWidth: .infinity,
                     minHeight: 200, idealHeight: startingSize.height, maxHeight: .infinity)
+                .onGeometryChange(for: CGSize.self, of: \.size) { screenArea = $0 }
                 .dropDestination(for: URL.self, action: dropApks, isTargeted: { isDropTargeted = $0 })
                 .overlay { apkOverlay }
             Divider()
@@ -106,6 +114,30 @@ struct ViewerView: View {
             }
             window.setFrame(frame, display: true, animate: true)
         }
+    }
+
+    // MARK: Turning the screen
+
+    private var shownScreenSize: CGSize {
+        rotation.shown(CGSize(width: device.screenWidth, height: device.screenHeight))
+    }
+
+    /// Turns the picture, and gives the window the matching shape: a tall screen area becomes a wide one.
+    private func turnScreen() {
+        rotation = rotation.turnedLeft
+        guard let window = NSApp.keyWindow, let desktop = window.screen?.visibleFrame,
+              screenArea.width > 0, screenArea.height > 0 else {
+            return // Intentional no-op: the picture is still turned, inside the window as it is.
+        }
+        // Everything around the screen keeps its size: the title bar, the buttons and the panel.
+        let around = CGSize(width: window.frame.width - screenArea.width, height: window.frame.height - screenArea.height)
+        let swapped = CGSize(width: screenArea.height, height: screenArea.width)
+        let scale = min(1, (desktop.width - around.width) / swapped.width, (desktop.height - around.height) / swapped.height)
+        var frame = window.frame
+        frame.size = CGSize(width: swapped.width * scale + around.width, height: swapped.height * scale + around.height)
+        frame.origin.x = max(desktop.minX, min(frame.origin.x, desktop.maxX - frame.width))
+        frame.origin.y = max(desktop.minY, window.frame.maxY - frame.height) // The title bar stays where it is.
+        window.setFrame(frame, display: true, animate: true)
     }
 
     // MARK: Dropped APK files
@@ -210,8 +242,8 @@ struct ViewerView: View {
                     .foregroundStyle(.secondary)
             }
         case .viewing(let screen):
-            DeviceScreen(renderer: screen.renderer, input: screen.connection)
-                .aspectRatio(CGFloat(device.screenWidth) / CGFloat(device.screenHeight), contentMode: .fit)
+            DeviceScreen(renderer: screen.renderer, input: screen.connection, rotation: rotation)
+                .aspectRatio(shownScreenSize.width / shownScreenSize.height, contentMode: .fit)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .background(.black)
         case .failed(let message):

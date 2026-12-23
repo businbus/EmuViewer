@@ -11,9 +11,9 @@ final class ScreenRenderer: @unchecked Sendable {
     #include <metal_stdlib>
     using namespace metal;
     struct Corner { float4 position [[position]]; float2 picture; };
-    vertex Corner corner(uint id [[vertex_id]]) {
+    vertex Corner corner(uint id [[vertex_id]], constant float2 *pictureCorners [[buffer(0)]]) {
         float2 unit = float2(id & 1, id >> 1);
-        return { float4(unit.x * 2 - 1, 1 - unit.y * 2, 0, 1), unit };
+        return { float4(unit.x * 2 - 1, 1 - unit.y * 2, 0, 1), pictureCorners[id] };
     }
     fragment float4 pixel(Corner in [[stage_in]], texture2d<float> picture [[texture(0)]]) {
         constexpr sampler smooth(filter::linear);
@@ -31,6 +31,7 @@ final class ScreenRenderer: @unchecked Sendable {
     private let log: FrameLog
     private var pictureCount = 0
     private var retryIsWaiting = false
+    private var rotation = ScreenRotation.none // Only used on the drawing queue.
 
     init(width: Int, height: Int, log: FrameLog) throws {
         guard let gpu = MTLCreateSystemDefaultDevice(), let commandQueue = gpu.makeCommandQueue() else {
@@ -75,6 +76,13 @@ final class ScreenRenderer: @unchecked Sendable {
                 log.frameShown(at: shownAt, receivedAt: receivedAt)
                 self?.retryIfNeeded(picture: number, shownAt: shownAt)
             }
+        }
+    }
+
+    func turn(to newRotation: ScreenRotation) {
+        drawing.async { [self] in
+            rotation = newRotation
+            drawLatest()
         }
     }
 
@@ -127,6 +135,12 @@ final class ScreenRenderer: @unchecked Sendable {
             return
         }
         encoder.setRenderPipelineState(pipeline)
+        // The corners of the window in the order the shader draws them.
+        let corners = [(0, 0), (1, 0), (0, 1), (1, 1)].map { x, y in
+            let point = rotation.picturePoint(under: CGPoint(x: x, y: y))
+            return SIMD2<Float>(Float(point.x), Float(point.y))
+        }
+        encoder.setVertexBytes(corners, length: MemoryLayout<SIMD2<Float>>.stride * corners.count, index: 0)
         encoder.setFragmentTexture(texture, index: 0)
         encoder.drawPrimitives(type: .triangleStrip, vertexStart: 0, vertexCount: 4)
         encoder.endEncoding()
